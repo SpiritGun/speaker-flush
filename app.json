@@ -8,7 +8,6 @@
     "scheme": "speakerflush",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.xordia.SpeakerFlush",
       "buildNumber": "1",
       "supportsTablet": true,
@@ -18,12 +17,6 @@
     },
     "android": {
       "package": "com.xordia.speakerflush",
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
       "predictiveBackGestureEnabled": false
     },
     "web": {
