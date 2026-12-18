@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.newly.speakerflush",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
@@ -52,7 +52,13 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "react-native-audio-api"
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": true,
+          "iosMicrophonePermission": "Speaker Flush only plays sound and never records or listens. The audio engine it uses includes recording features that this app never turns on."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
