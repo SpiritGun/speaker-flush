@@ -1,14 +1,13 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
 
-import AppTabs from '@/components/app-tabs';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
 import { SoundErrorAlert } from '@/features/sound/components/sound-error-alert';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
@@ -85,7 +84,7 @@ export default function RootLayout() {
             {/* ThemeSwitchHost is always mounted (zero cost when unused) so any theme
                 toggle switches via useThemeSwitch() and the circular reveal plays. */}
             <ThemeSwitchHost>
-              <AppTabs />
+              <Stack screenOptions={{ headerShown: false }} />
               <SoundErrorAlert />
             </ThemeSwitchHost>
           </ThemeProvider>
