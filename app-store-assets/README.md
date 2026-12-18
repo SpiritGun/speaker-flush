@@ -1,6 +1,6 @@
 # Speaker Flush: App Store artwork
 
-Every screenshot uses real screens captured from the current build of Speaker Flush (version 1.0.0, build 2) on the iOS simulator. The status bar clock was changed to 9:41; nothing else in the app screens was edited. Colours come from the app icon: navy `#011350` and cyan `#25F2FE`. The type is Inter.
+These screenshots use real screens captured from the original build of Speaker Flush (version 1.0.0, build 2) on the iOS simulator. The status bar clock was changed to 9:41; nothing else in the app screens was edited. Colours come from the app icon: navy `#011350` and cyan `#25F2FE`. The type is Inter.
 
 All PNGs are sRGB. The App Store files are fully opaque, with no transparency.
 
@@ -8,7 +8,7 @@ All PNGs are sRGB. The App Store files are fully opaque, with no transparency.
 
 | File | Size | Where it goes |
 |---|---|---|
-| `app-icon/AppIcon-1024.png` | 1024 × 1024, RGB, opaque, square corners | This is the original icon file, copied exactly as it is in the app. Newly puts it into the build automatically, so App Store Connect doesn't need a separate upload. Keep it as the master copy. |
+| `app-icon/AppIcon-1024.png` | 1024 × 1024, RGB, opaque, square corners | This is the original icon file, copied exactly as it is in the app. Expo puts it into the build automatically, so App Store Connect doesn't need a separate upload. Keep it as the master copy. |
 
 ## iPhone screenshots (App Store Connect → your app → version 1.0 → Previews and Screenshots)
 
@@ -50,5 +50,7 @@ No iPad screenshots: the App Store listing is iPhone only.
 `previews/` has contact sheets of everything above, for a quick look. They're not for upload.
 
 ## Accuracy
+
+Before submission, compare these screenshots with the final production build and regenerate any that differ.
 
 Every feature shown is in the current build: water eject tones (15, 30 or 60 s), adjustable frequency (100–500 Hz), white, pink and brown noise, the volume control, and a sleep timer that keeps playing with the screen locked. There are no claims of guaranteed water removal, dust removal or repairs, no microphone features, and no ratings, reviews or awards.
