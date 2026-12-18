@@ -41,8 +41,7 @@ export function SoundDisc({
   const { width } = useWindowDimensions();
   const size = Math.min(MAX_SIZE, width - 80);
   const radius = (size - STROKE) / 2;
-  const ring = Skia.Path.Make();
-  ring.addCircle(size / 2, size / 2, radius);
+  const ring = Skia.Path.Circle(size / 2, size / 2, radius);
 
   const progress = useSharedValue(0);
 

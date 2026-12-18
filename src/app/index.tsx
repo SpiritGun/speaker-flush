@@ -12,7 +12,7 @@ import { useSoundStore } from '@/features/sound/store/sound-store';
 import type { EjectSeconds } from '@/features/sound/types/sound';
 
 const DEFAULT_HZ = 165;
-const CLEAR_MOMENT_MS = 3500;
+const CLEAR_MOMENT_MS = 8000;
 
 function lastFlushLine(count: number, at: number | null): string {
   if (count === 0 || at === null) return 'No flushes yet';
@@ -77,6 +77,11 @@ export default function WaterEjectScreen() {
         onPress={toggle}
       />
 
+      <View className="flex-row items-center justify-center gap-2">
+        <SymbolView name={{ ios: 'drop.fill', android: 'water_drop' }} size={14} tintColor={muted} />
+        <Text className="text-xs text-muted">{lastFlushLine(flushCount, lastFlushAt)}</Text>
+      </View>
+
       <Card>
         <View className="flex-row items-center justify-between">
           <Text className="text-base font-semibold text-foreground">Frequency</Text>
@@ -128,10 +133,6 @@ export default function WaterEjectScreen() {
         </Text>
       </View>
 
-      <View className="flex-row items-center gap-2">
-        <SymbolView name={{ ios: 'drop.fill', android: 'water_drop' }} size={14} tintColor={muted} />
-        <Text className="text-xs text-muted">{lastFlushLine(flushCount, lastFlushAt)}</Text>
-      </View>
     </ScrollView>
   );
 }
