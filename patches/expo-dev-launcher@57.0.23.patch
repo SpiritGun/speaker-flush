@@ -1,8 +1,8 @@
 diff --git a/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt b/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt
-index c0dc022bc4ec608eb970fa4d18fda17ca40634e1..df18042bc627b972f7bfc4d1f0474bd0464f985c 100644
+index 1a3b8706b1130fb1899c9d6cf5cc20fd6de77df7..2e8ea3939290f16edc3aadc1e287ebd5845e4fca 100644
 --- a/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt
 +++ b/android/src/debug/java/expo/modules/devlauncher/DevLauncherController.kt
-@@ -424,30 +424,38 @@ class DevLauncherController private constructor(
+@@ -434,30 +434,38 @@ class DevLauncherController private constructor(
      Intent(context, DevLauncherActivity::class.java)
        .apply { addFlags(NEW_ACTIVITY_FLAGS) }
  

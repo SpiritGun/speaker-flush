@@ -14,6 +14,7 @@ import type { SoundState } from '@/features/sound/types/sound';
 import { zustandStorage } from '@/lib/storage';
 
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
+let playbackRequest = 0;
 
 function clearStopTimer() {
   if (!stopTimer) return;
@@ -29,16 +30,60 @@ function describe(error: unknown): string {
 export const useSoundStore = create<SoundState>()(
   persist(
     (set, get) => {
-      const fail = (error: unknown) => {
+      const reset = (immediate = false) => {
+        ++playbackRequest;
         clearStopTimer();
-        stopSound();
-        set({ mode: 'idle', startedAt: null, stopAt: null, errorMessage: describe(error) });
+        stopSound(immediate);
+        set({ mode: 'idle', startedAt: null, stopAt: null });
       };
 
-      const scheduleStop = (seconds: number | null, onFinish: () => void) => {
+      const fail = (request: number, error: unknown) => {
+        if (request !== playbackRequest) return;
+        reset(true);
+        set({ errorMessage: describe(error) });
+      };
+
+      const finish = (request: number) => {
+        if (request !== playbackRequest) return;
+        const { mode, stopAt } = get();
+        // Unexpected early endings or interruptions aren't successful flushes.
+        const completed = stopAt !== null && Date.now() >= stopAt - 150;
+        reset();
+        if (mode !== 'eject' || !completed) return;
+        set((s) => ({
+          clearedAt: Date.now(),
+          flushCount: s.flushCount + 1,
+          lastFlushAt: Date.now(),
+        }));
+        Presets.System.notificationSuccess();
+        maybeAskForRating(get().flushCount);
+      };
+
+      const launch = (mode: 'eject' | 'noise', stopAt: number | null) => {
+        const request = ++playbackRequest;
         clearStopTimer();
-        if (seconds === null) return;
-        stopTimer = setTimeout(onFinish, seconds * 1000);
+        const state = get();
+        const options = { volume: mode === 'eject' ? 1 : state.volume, stopAt, onEnded: () => finish(request) };
+        const playback = mode === 'eject'
+          ? playTone(state.frequency, options)
+          : playNoise(state.noise, options);
+        void playback.then((started) => {
+          if (request !== playbackRequest) return;
+          if (!started) {
+            reset(true);
+            return;
+          }
+          // Sliders may have been moved while the native audio session was activating.
+          if (mode === 'eject') setToneFrequency(get().frequency);
+          else setEngineVolume(get().volume);
+        }).catch((error) => fail(request, error));
+        // The audio graph owns completion. The UI fallback only resets an expired
+        // session (even if activation hung); it never credits an unconfirmed flush.
+        if (stopAt !== null) {
+          stopTimer = setTimeout(() => {
+            if (request === playbackRequest) reset(true);
+          }, Math.max(0, stopAt - Date.now()) + 1000);
+        }
       };
 
       return {
@@ -62,8 +107,10 @@ export const useSoundStore = create<SoundState>()(
         },
         setEjectSeconds: (ejectSeconds) => set({ ejectSeconds }),
         setNoise: (noise) => {
+          if (get().noise === noise) return;
           set({ noise });
-          if (get().mode === 'noise') get().startNoise();
+          // Cross-fade without resetting the user's existing sleep deadline or ring.
+          if (get().mode === 'noise') launch('noise', get().stopAt);
         },
         setVolume: (volume) => {
           set({ volume });
@@ -74,47 +121,20 @@ export const useSoundStore = create<SoundState>()(
         startEject: () => {
           const seconds = Number(get().ejectSeconds);
           const now = Date.now();
-          set({ mode: 'eject', startedAt: now, stopAt: now + seconds * 1000, errorMessage: null });
-          playTone(get().frequency, { volume: 1, duration: seconds }).catch(fail);
-          scheduleStop(seconds, () => {
-            stopTimer = null;
-            stopSound();
-            set((s) => ({
-              mode: 'idle',
-              startedAt: null,
-              stopAt: null,
-              clearedAt: Date.now(),
-              flushCount: s.flushCount + 1,
-              lastFlushAt: Date.now(),
-            }));
-            Presets.System.notificationSuccess();
-            maybeAskForRating(get().flushCount);
-          });
+          const stopAt = now + seconds * 1000;
+          set({ mode: 'eject', startedAt: now, stopAt, clearedAt: null, errorMessage: null });
+          launch('eject', stopAt);
         },
 
         startNoise: () => {
           const minutes = Number(get().sleepMinutes);
-          const seconds = minutes > 0 ? minutes * 60 : null;
           const now = Date.now();
-          set({
-            mode: 'noise',
-            startedAt: now,
-            stopAt: seconds === null ? null : now + seconds * 1000,
-            errorMessage: null,
-          });
-          playNoise(get().noise, { volume: get().volume, duration: seconds }).catch(fail);
-          scheduleStop(seconds, () => {
-            stopTimer = null;
-            stopSound();
-            set({ mode: 'idle', startedAt: null, stopAt: null });
-          });
+          const stopAt = minutes > 0 ? now + minutes * 60_000 : null;
+          set({ mode: 'noise', startedAt: now, stopAt, clearedAt: null, errorMessage: null });
+          launch('noise', stopAt);
         },
 
-        stop: () => {
-          clearStopTimer();
-          stopSound();
-          set({ mode: 'idle', startedAt: null, stopAt: null });
-        },
+        stop: reset,
 
         dismissError: () => set({ errorMessage: null }),
       };

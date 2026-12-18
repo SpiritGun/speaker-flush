@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "speaker-flush",
+    "name": "Speaker Flush",
     "slug": "speaker-flush",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,55 +8,49 @@
     "scheme": "speaker-flush",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.newly.speakerflush",
-      "buildNumber": "2",
-      "supportsTablet": true,
+      "bundleIdentifier": "com.xordia.speakerflush",
+      "buildNumber": "3",
+      "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.newly.speakerflush",
-      "predictiveBackGestureEnabled": false
+      "package": "com.xordia.speakerflush",
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE"
+      ]
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/icon.png"
     },
     "plugins": [
-      "./plugins/with-newly-build-provenance",
-      [
-        "expo-dev-client",
-        {
-          "android": {
-            "launchMode": "most-recent",
-            "toolsButton": false,
-            "skipOnboarding": true,
-            "showMenuAtLaunch": false
-          }
-        }
-      ],
+      "expo-dev-client",
       "expo-router",
       [
         "expo-splash-screen",
         {
           "backgroundColor": "#07131F",
-          "android": {
-            "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
-          }
+          "image": "./assets/images/icon.png",
+          "imageWidth": 96
         }
       ],
-      "expo-secure-store",
       "expo-font",
-      "expo-image",
-      "expo-status-bar",
-      "expo-web-browser",
       [
         "react-native-audio-api",
         {
           "iosBackgroundMode": true,
-          "iosMicrophonePermission": "Speaker Flush only plays sound and never records or listens. The audio engine it uses includes recording features that this app never turns on."
+          "androidPermissions": [
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+          ],
+          "androidForegroundService": true,
+          "androidFSTypes": [
+            "mediaPlayback"
+          ]
         }
       ]
     ],

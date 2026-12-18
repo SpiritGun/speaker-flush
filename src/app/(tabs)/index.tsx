@@ -49,7 +49,7 @@ export default function WaterEjectScreen() {
     startEject();
   };
 
-  const title = ejecting ? `${remaining} s` : cleared ? 'Speaker clear' : 'Eject water';
+  const title = ejecting ? `${remaining} s` : cleared ? 'Flush complete' : 'Eject water';
   const caption = ejecting ? `${Math.round(frequency)} Hz · tap to stop` : cleared ? 'Run it again if it still sounds muffled' : `${ejectSeconds} s at ${Math.round(frequency)} Hz`;
 
   return (
@@ -98,7 +98,7 @@ export default function WaterEjectScreen() {
           onValueChange={setFrequency}
         />
         <View className="flex-row items-center justify-between">
-          <Text className="text-sm text-muted">165 Hz works for most iPhones</Text>
+          <Text className="text-sm text-muted">Suggested starting frequency: 165 Hz</Text>
           {Math.round(frequency) === DEFAULT_HZ ? null : (
             <Button
               size="sm"
@@ -128,8 +128,7 @@ export default function WaterEjectScreen() {
       <View className="flex-row items-start gap-3">
         <SymbolView name={{ ios: 'iphone.gen3', android: 'smartphone' }} size={22} tintColor={accent} />
         <Text className="flex-1 text-sm text-muted">
-          Turn the volume all the way up and hold your phone with the speaker facing down, so the
-          water can drip out.
+          Use a comfortable volume with your phone’s built-in speaker facing down. Do not use headphones during a flush.
         </Text>
       </View>
 

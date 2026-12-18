@@ -29,6 +29,6 @@ export interface SoundState {
   setSleepMinutes: (minutes: SleepMinutes) => void;
   startEject: () => void;
   startNoise: () => void;
-  stop: () => void;
+  stop: (immediate?: boolean) => void;
   dismissError: () => void;
 }

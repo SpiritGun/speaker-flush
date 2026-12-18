@@ -13,9 +13,26 @@ const FADE_SECONDS = 0.06;
 const NOISE_LOOP_SECONDS = 8;
 
 let context: AudioContext | null = null;
-let gain: GainNode | null = null;
-let source: OscillatorNode | AudioBufferSourceNode | null = null;
-let oscillator: OscillatorNode | null = null;
+type Source = OscillatorNode | AudioBufferSourceNode;
+
+interface Voice {
+  node: Source;
+  envelope: GainNode;
+  volume: GainNode;
+  oscillator: OscillatorNode | null;
+}
+
+let active: Voice | null = null;
+const voices = new Set<Voice>();
+let generation = 0;
+let observing = false;
+let sessionQueue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(operation: () => Promise<T>): Promise<T> {
+  const result = sessionQueue.then(operation);
+  sessionQueue = result.catch(() => undefined);
+  return result;
+}
 const noiseBuffers = new Map<NoiseColor, AudioBuffer>();
 
 function getContext(): AudioContext {
@@ -77,92 +94,162 @@ function makeNoise(ctx: AudioContext, color: NoiseColor): AudioBuffer {
   return buffer;
 }
 
-function teardown(fadeOut: boolean) {
-  const ctx = context;
-  const oldSource = source;
-  const oldGain = gain;
-  source = null;
-  gain = null;
-  oscillator = null;
-  if (!ctx || !oldSource || !oldGain) return;
-  const now = ctx.currentTime;
-  if (fadeOut) {
-    oldGain.gain.cancelScheduledValues(now);
-    oldGain.gain.setValueAtTime(oldGain.gain.value, now);
-    oldGain.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
+function disconnectVoice(voice: Voice) {
+  if (!voices.delete(voice)) return;
+  voice.node.onended = null;
+  voice.node.disconnect();
+  voice.envelope.disconnect();
+  voice.volume.disconnect();
+}
+
+function retire(voice: Voice, immediate: boolean) {
+  const now = context!.currentTime;
+  if (!immediate) {
+    // Hold the actual envelope value, including an in-progress fade.
+    voice.envelope.gain.cancelAndHoldAtTime(now);
+    voice.envelope.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
   }
   try {
-    oldSource.stop(now + (fadeOut ? FADE_SECONDS + 0.02 : 0));
+    voice.node.stop(now + (immediate ? 0 : FADE_SECONDS + 0.01));
   } catch {
-    // Already stopped by its scheduled end.
+    // A previously scheduled stop may already have ended this voice.
   }
+  if (immediate) disconnectVoice(voice);
 }
 
 interface PlayOptions {
   volume: number;
-  /** Seconds until the sound stops itself, or null to play until stopped. */
-  duration: number | null;
+  /** Wall-clock deadline, shared with the UI. Null means continuous playback. */
+  stopAt: number | null;
+  onEnded: () => void;
 }
 
-async function begin(makeSource: (ctx: AudioContext) => OscillatorNode | AudioBufferSourceNode, options: PlayOptions) {
-  teardown(true);
-  const ctx = getContext();
-  await AudioManager.setAudioSessionActivity(true);
-  if (ctx.state !== 'running') await ctx.resume();
+function begin(
+  makeSource: (ctx: AudioContext) => Source,
+  options: PlayOptions,
+  isTone: boolean,
+): Promise<boolean> {
+  const request = ++generation;
+  return enqueue(async () => {
+    if (request !== generation) return false;
+    const ctx = getContext();
+    if (!observing) {
+      AudioManager.observeAudioInterruptions(true);
+      observing = true;
+    }
+    await AudioManager.setAudioSessionActivity(true);
+    if (request !== generation) return false;
+    if (ctx.state !== 'running') await ctx.resume();
+    if (request !== generation) return false;
 
-  const node = makeSource(ctx);
-  const g = ctx.createGain();
-  const now = ctx.currentTime;
-  g.gain.setValueAtTime(0, now);
-  g.gain.linearRampToValueAtTime(options.volume, now + FADE_SECONDS);
-  node.connect(g);
-  g.connect(ctx.destination);
-  node.start(now);
+    const node = makeSource(ctx);
+    const envelope = ctx.createGain();
+    const volume = ctx.createGain();
+    const now = ctx.currentTime;
+    const remaining = options.stopAt === null ? null : (options.stopAt - Date.now()) / 1000;
+    if (remaining !== null && remaining <= 0) return false;
 
-  if (options.duration !== null) {
-    const end = now + options.duration;
-    g.gain.setValueAtTime(options.volume, end - FADE_SECONDS);
-    g.gain.linearRampToValueAtTime(0, end);
-    node.stop(end + 0.02);
-  }
-  source = node;
-  gain = g;
+    const fadeIn = Math.min(FADE_SECONDS, remaining === null ? FADE_SECONDS : remaining / 2);
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(1, now + fadeIn);
+    volume.gain.setValueAtTime(options.volume, now);
+    node.connect(envelope);
+    envelope.connect(volume);
+    volume.connect(ctx.destination);
+
+    const voice: Voice = { node, envelope, volume, oscillator: isTone ? node as OscillatorNode : null };
+    voices.add(voice);
+    node.onended = () => {
+      const wasActive = active === voice;
+      if (wasActive) active = null;
+      disconnectVoice(voice);
+      if (wasActive && request === generation) options.onEnded();
+    };
+    try {
+      node.start(now);
+      if (remaining !== null) {
+        const end = now + remaining;
+        envelope.gain.setValueAtTime(1, end - fadeIn);
+        envelope.gain.linearRampToValueAtTime(0, end);
+        node.stop(end);
+      }
+    } catch (error) {
+      retire(voice, true);
+      throw error;
+    }
+    // The outgoing voice fades while its replacement fades in.
+    if (active) retire(active, false);
+    active = voice;
+    return true;
+  });
 }
 
-export async function playTone(frequency: number, options: PlayOptions) {
-  await begin((ctx) => {
+export function playTone(frequency: number, options: PlayOptions) {
+  return begin((ctx) => {
     const osc = ctx.createOscillator();
     osc.type = 'sine';
     osc.frequency.value = frequency;
-    oscillator = osc;
     return osc;
-  }, options);
+  }, options, true);
 }
 
-export async function playNoise(color: NoiseColor, options: PlayOptions) {
-  await begin((ctx) => {
+export function playNoise(color: NoiseColor, options: PlayOptions) {
+  return begin((ctx) => {
     const node = ctx.createBufferSource();
     node.buffer = makeNoise(ctx, color);
     node.loop = true;
     return node;
-  }, options);
+  }, options, false);
 }
 
 export function setToneFrequency(frequency: number) {
-  if (!oscillator || !context) return;
-  oscillator.frequency.setTargetAtTime(frequency, context.currentTime, 0.02);
+  if (!active?.oscillator || !context) return;
+  active.oscillator.frequency.setTargetAtTime(frequency, context.currentTime, 0.02);
 }
 
 export function setVolume(volume: number) {
-  if (!gain || !context) return;
-  gain.gain.cancelScheduledValues(context.currentTime);
-  gain.gain.setTargetAtTime(volume, context.currentTime, 0.03);
+  if (!active || !context) return;
+  // A separate gain protects the scheduled end-of-session fade from slider changes.
+  active.volume.gain.cancelAndHoldAtTime(context.currentTime);
+  active.volume.gain.setTargetAtTime(volume, context.currentTime, 0.03);
 }
 
-export function stopSound() {
-  teardown(true);
-  setTimeout(() => {
-    if (source) return;
-    AudioManager.setAudioSessionActivity(false).catch(() => undefined);
-  }, 200);
+export function stopSound(immediate = false) {
+  const request = ++generation;
+  active = null;
+  for (const voice of voices) retire(voice, immediate);
+
+  const deactivate = () => {
+    void enqueue(async () => {
+      if (request !== generation) return;
+      // No fading source should survive deactivation of the audio session.
+      for (const voice of voices) retire(voice, true);
+      try {
+        await AudioManager.setAudioSessionActivity(false);
+      } finally {
+        if (observing) {
+          AudioManager.observeAudioInterruptions(false);
+          observing = false;
+        }
+      }
+    }).catch(() => undefined);
+  };
+  if (immediate || voices.size === 0) deactivate();
+  else setTimeout(deactivate, (FADE_SECONDS + 0.04) * 1000);
+}
+
+/** Never auto-resume a tone after a call or a disconnected output device. */
+export function observePlaybackInterruptions(onInterrupted: () => void): () => void {
+  const interruption = AudioManager.addSystemEventListener('interruption', (event) => {
+    if (event.type === 'began') onInterrupted();
+  });
+  const route = AudioManager.addSystemEventListener('routeChange', (event) => {
+    if (event.reason === 'OldDeviceUnavailable' || event.reason === 'NoSuitableRouteForCategory') {
+      onInterrupted();
+    }
+  });
+  return () => {
+    interruption.remove();
+    route.remove();
+  };
 }
