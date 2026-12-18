@@ -2,6 +2,7 @@ import { Presets } from 'react-native-pulsar';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { maybeAskForRating } from '@/features/sound/lib/rating-prompt';
 import {
   playNoise,
   playTone,
@@ -87,6 +88,7 @@ export const useSoundStore = create<SoundState>()(
               lastFlushAt: Date.now(),
             }));
             Presets.System.notificationSuccess();
+            maybeAskForRating(get().flushCount);
           });
         },
 
