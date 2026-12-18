@@ -8,7 +8,7 @@
     "scheme": "speaker-flush",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.xordia.speakerflush",
+      "bundleIdentifier": "com.xordia.SpeakerFlush",
       "buildNumber": "3",
       "supportsTablet": false,
       "config": {
@@ -52,7 +52,16 @@
             "mediaPlayback"
           ]
         }
-      ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
+      ],
+      "./plugins/with-ios-release-settings"
     ],
     "experiments": {
       "typedRoutes": true,

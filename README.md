@@ -20,7 +20,7 @@ For changes that only affect JavaScript, use `bun run start` after installing a 
 
 ## Mac → TestFlight (local Xcode build)
 
-1. Confirm the App Store Connect record's bundle ID **before** signing. The proposed identifier is `com.xordia.speakerflush`. If an existing App Store record or previous TestFlight build uses a different identifier, keep that existing identifier instead. The proposed build number is 3; choose one higher than the last uploaded build for this version.
+1. Confirm the App Store Connect record's bundle ID **before** signing. The App Store Connect identifier is `com.xordia.SpeakerFlush`. If an existing App Store record or previous TestFlight build uses a different identifier, keep that existing identifier instead. The proposed build number is 3; choose one higher than the last uploaded build for this version.
 2. Install dependencies, run the checks, then generate the native project:
    ```sh
    bun install --frozen-lockfile
@@ -28,7 +28,7 @@ For changes that only affect JavaScript, use `bun run start` after installing a 
    bunx expo prebuild --platform ios --clean
    open ios/*.xcworkspace
    ```
-   Generated `ios/` and `android/` folders are intentionally ignored. The clean flag discards **generated** project changes; configure permanent changes through Expo config or plugins. If CocoaPods did not install, run `cd ios && pod install` first.
+   Generated `ios/` and `android/` folders are intentionally ignored. SDK 57 opts into the scene lifecycle with `expo-build-properties` for Xcode 27 / iOS 27. The local iOS config plugin retains the version/build settings and the CocoaPods build-script sandbox workaround on regeneration. The clean flag discards **generated** project changes; configure permanent changes through Expo config or plugins. If CocoaPods did not install, run `cd ios && pod install` first.
 3. In Xcode select the app target, Signing & Capabilities, automatically manage signing, and choose your paid Apple Developer team. Verify iPhone-only, correct bundle ID, version/build, icon, and Release configuration.
 4. Run and test the Release build on a physical iPhone (including each scenario below).
 5. Select a generic iOS device and Product → Archive. In Organizer choose Distribute App → TestFlight & App Store. Do not choose internal-only distribution for a build intended for App Review.
