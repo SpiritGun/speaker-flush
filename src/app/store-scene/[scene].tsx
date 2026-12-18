@@ -11,7 +11,7 @@ const MINUTE = 60_000;
 
 function sceneState(scene: string | undefined): { state: Partial<SoundState>; href: Href } {
   const now = Date.now();
-  const base = { errorMessage: null, clearedAt: null, flushCount: 7, lastFlushAt: now - 90 * MINUTE };
+  const base = { errorMessage: null, clearedAt: null, flushCount: 7, lastFlushAt: now - 12 * MINUTE };
   const idle = { mode: 'idle' as const, startedAt: null, stopAt: null };
 
   if (scene === 'frequency') {
