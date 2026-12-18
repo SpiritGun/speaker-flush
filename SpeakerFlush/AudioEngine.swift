@@ -49,6 +49,12 @@ nonisolated final class SynthState: @unchecked Sendable {
         parameters.withLock(body)
     }
 
+    /// Resets the amplitude ramp so the next start fades in from silence.
+    /// Only call while the engine is stopped (the render thread isn't running).
+    func resetRamp() {
+        currentAmplitude = 0
+    }
+
     /// Fills every buffer with `frameCount` mono samples. Called on the render thread.
     func render(into buffers: UnsafeMutableAudioBufferListPointer, frameCount: Int, sampleRate: Double) {
         if let latest = parameters.withLockIfAvailable({ $0 }) {
@@ -108,9 +114,12 @@ actor AudioRenderer {
     private let queue = DispatchSerialQueue(label: "com.speakerflush.audio")
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let state: SynthState
     private var isConfigured = false
+    private var isSessionActive = false
+    /// Whether the user currently wants sound; used to recover from engine configuration changes.
+    private var shouldBeRunning = false
 
     init(state: SynthState) {
         self.state = state
@@ -118,26 +127,85 @@ actor AudioRenderer {
 
     func start(_ parameters: SynthParameters) throws {
         state.update { $0 = parameters }
+        shouldBeRunning = true
+        do {
+            let session = AVAudioSession.sharedInstance()
+            // .playback keeps sound audible even when the ring/silent switch is on. It isn't
+            // mixable, so calls, Siri and other apps' audio interrupt us (handled by `halt`).
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+            isSessionActive = true
 
-        let session = AVAudioSession.sharedInstance()
-        // .playback keeps sound audible even when the ring/silent switch is on.
-        try session.setCategory(.playback, mode: .default)
-        try session.setActive(true)
-
-        if !isConfigured {
-            try configureGraph()
-        }
-        if !engine.isRunning {
-            try engine.start()
+            if !isConfigured {
+                try configureGraph()
+            }
+            if !engine.isRunning {
+                try engine.start()
+            }
+        } catch {
+            shouldBeRunning = false
+            state.update { $0.amplitude = 0 }
+            deactivateSession()
+            throw error
         }
     }
 
+    /// User-initiated stop: fades out, stops I/O, and lets other apps' audio resume.
     func stop() async {
+        shouldBeRunning = false
         state.update { $0.amplitude = 0 }
-        guard engine.isRunning else { return }
-        // Let the fade-out finish before stopping I/O.
-        try? await Task.sleep(for: .milliseconds(150))
+        if engine.isRunning {
+            // Let the fade-out finish before stopping I/O.
+            try? await Task.sleep(for: .milliseconds(150))
+            engine.stop()
+        }
+        state.resetRamp()
+        deactivateSession()
+    }
+
+    /// Immediate stop because something with higher priority took over: a call, Siri, an alarm,
+    /// another app's audio, or the headphones were disconnected.
+    /// - Parameter sessionDeactivatedBySystem: True for interruptions, where iOS has already
+    ///   deactivated our session; false when we must deactivate it ourselves.
+    func halt(sessionDeactivatedBySystem: Bool) {
+        shouldBeRunning = false
+        state.update { $0.amplitude = 0 }
         engine.stop()
+        state.resetRamp()
+        if sessionDeactivatedBySystem {
+            isSessionActive = false
+        } else {
+            deactivateSession()
+        }
+    }
+
+    /// The engine stops itself when the output hardware changes (for example AirPods connect).
+    /// Restart it if the user still wants sound.
+    func recoverFromConfigurationChange() throws {
+        guard shouldBeRunning, !engine.isRunning else { return }
+        do {
+            try engine.start()
+        } catch {
+            shouldBeRunning = false
+            state.update { $0.amplitude = 0 }
+            deactivateSession()
+            throw error
+        }
+    }
+
+    /// After the media services daemon restarts, every audio object is invalid and must be rebuilt.
+    func rebuildAfterMediaServicesReset() {
+        shouldBeRunning = false
+        state.update { $0.amplitude = 0 }
+        engine = AVAudioEngine()
+        isConfigured = false
+        isSessionActive = false
+        state.resetRamp()
+    }
+
+    private func deactivateSession() {
+        guard isSessionActive else { return }
+        isSessionActive = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -183,6 +251,9 @@ final class AudioEngine {
     private nonisolated enum Command: Sendable {
         case start(SynthParameters)
         case stop
+        case halt(sessionDeactivatedBySystem: Bool)
+        case configurationChanged
+        case mediaServicesReset
     }
 
     @ObservationIgnored private let state: SynthState
@@ -199,18 +270,26 @@ final class AudioEngine {
         // A single consumer guarantees commands run one at a time, in the order issued.
         Task { [weak self] in
             for await command in stream {
-                switch command {
-                case .start(let parameters):
-                    do {
+                do {
+                    switch command {
+                    case .start(let parameters):
                         try await renderer.start(parameters)
-                    } catch {
-                        self?.handleStartFailure(error)
+                    case .stop:
+                        await renderer.stop()
+                    case .halt(let sessionDeactivatedBySystem):
+                        await renderer.halt(sessionDeactivatedBySystem: sessionDeactivatedBySystem)
+                    case .configurationChanged:
+                        try await renderer.recoverFromConfigurationChange()
+                    case .mediaServicesReset:
+                        await renderer.rebuildAfterMediaServicesReset()
                     }
-                case .stop:
-                    await renderer.stop()
+                } catch {
+                    self?.handleFailure(error)
                 }
             }
         }
+
+        observeSystemAudioEvents()
     }
 
     func isPlaying(_ waveform: Waveform) -> Bool {
@@ -221,22 +300,26 @@ final class AudioEngine {
         self.waveform = waveform
         isPlaying = true
         commands.yield(.start(SynthParameters(waveform: waveform, frequency: frequency, amplitude: volume)))
-
-        stopTask?.cancel()
-        stopDate = nil
-        if let duration {
-            stopDate = .now.addingTimeInterval(TimeInterval(duration.components.seconds))
-            stopTask = Task { [weak self] in
-                try? await Task.sleep(for: duration)
-                guard !Task.isCancelled else { return }
-                self?.stop()
-            }
-        }
+        scheduleStop(after: duration)
     }
 
     func stop() {
         resetPlaybackState()
         commands.yield(.stop)
+    }
+
+    /// Switches the sound that's playing without restarting it or its timer.
+    func switchWaveform(to waveform: Waveform) {
+        guard isPlaying else { return }
+        self.waveform = waveform
+        state.update { $0.waveform = waveform }
+    }
+
+    /// Replaces the auto-stop timer of the sound that's playing, counting from now.
+    /// Pass `nil` to keep playing until stopped.
+    func setStopTimer(_ duration: Duration?) {
+        guard isPlaying else { return }
+        scheduleStop(after: duration)
     }
 
     func setFrequency(_ frequency: Double) {
@@ -248,6 +331,19 @@ final class AudioEngine {
         state.update { $0.amplitude = volume }
     }
 
+    private func scheduleStop(after duration: Duration?) {
+        stopTask?.cancel()
+        stopTask = nil
+        stopDate = nil
+        guard let duration else { return }
+        stopDate = .now.addingTimeInterval(TimeInterval(duration.components.seconds))
+        stopTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.stop()
+        }
+    }
+
     private func resetPlaybackState() {
         stopTask?.cancel()
         stopTask = nil
@@ -255,9 +351,55 @@ final class AudioEngine {
         isPlaying = false
     }
 
-    private func handleStartFailure(_ error: any Error) {
+    private func handleFailure(_ error: any Error) {
         resetPlaybackState()
         errorMessage = error.localizedDescription
-        commands.yield(.stop)
+    }
+
+    /// Something with higher priority took over. Stop right away and don't auto-resume:
+    /// the user restarts playback when they're ready.
+    private func haltForSystem(sessionDeactivatedBySystem: Bool) {
+        resetPlaybackState()
+        commands.yield(.halt(sessionDeactivatedBySystem: sessionDeactivatedBySystem))
+    }
+
+    private func observeSystemAudioEvents() {
+        let center = NotificationCenter.default
+
+        // Calls, Siri, alarms, and other apps' non-mixable audio.
+        Task { [weak self] in
+            for await note in center.notifications(named: AVAudioSession.interruptionNotification) {
+                guard let rawType = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                      AVAudioSession.InterruptionType(rawValue: rawType) == .began
+                else { continue }
+                self?.haltForSystem(sessionDeactivatedBySystem: true)
+            }
+        }
+
+        // Headphones or a Bluetooth speaker disconnected: stop so sound doesn't jump to the speaker.
+        Task { [weak self] in
+            for await note in center.notifications(named: AVAudioSession.routeChangeNotification) {
+                guard let rawReason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                      AVAudioSession.RouteChangeReason(rawValue: rawReason) == .oldDeviceUnavailable,
+                      let self, self.isPlaying
+                else { continue }
+                self.haltForSystem(sessionDeactivatedBySystem: false)
+            }
+        }
+
+        // Output hardware changed (e.g. AirPods connected): the engine stopped itself; restart it.
+        Task { [weak self] in
+            for await _ in center.notifications(named: .AVAudioEngineConfigurationChange) {
+                self?.commands.yield(.configurationChanged)
+            }
+        }
+
+        // The system audio daemon restarted: every audio object must be rebuilt.
+        Task { [weak self] in
+            for await _ in center.notifications(named: AVAudioSession.mediaServicesWereResetNotification) {
+                self?.resetPlaybackState()
+                self?.commands.yield(.mediaServicesReset)
+            }
+        }
     }
 }
