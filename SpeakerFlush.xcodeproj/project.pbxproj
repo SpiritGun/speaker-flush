@@ -1,0 +1,567 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		241F288030D4E276002C5BF7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 241F286A30D4E276002C5BF7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 241F287130D4E276002C5BF7;
+			remoteInfo = SpeakerFlush;
+		};
+		241F288A30D4E276002C5BF7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 241F286A30D4E276002C5BF7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 241F287130D4E276002C5BF7;
+			remoteInfo = SpeakerFlush;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		241F287230D4E276002C5BF7 /* SpeakerFlush.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpeakerFlush.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		241F287F30D4E276002C5BF7 /* SpeakerFlushTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeakerFlushTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		241F288930D4E276002C5BF7 /* SpeakerFlushUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeakerFlushUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		24BCCDA430D4EF1000D0D507 /* Exceptions for "SpeakerFlush" folder in "SpeakerFlush" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 241F287130D4E276002C5BF7 /* SpeakerFlush */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		241F287430D4E276002C5BF7 /* SpeakerFlush */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				24BCCDA430D4EF1000D0D507 /* Exceptions for "SpeakerFlush" folder in "SpeakerFlush" target */,
+			);
+			path = SpeakerFlush;
+			sourceTree = "<group>";
+		};
+		241F288230D4E276002C5BF7 /* SpeakerFlushTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SpeakerFlushTests;
+			sourceTree = "<group>";
+		};
+		241F288C30D4E276002C5BF7 /* SpeakerFlushUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SpeakerFlushUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		241F286F30D4E276002C5BF7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		241F287C30D4E276002C5BF7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		241F288630D4E276002C5BF7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		241F286930D4E276002C5BF7 = {
+			isa = PBXGroup;
+			children = (
+				241F287430D4E276002C5BF7 /* SpeakerFlush */,
+				241F288230D4E276002C5BF7 /* SpeakerFlushTests */,
+				241F288C30D4E276002C5BF7 /* SpeakerFlushUITests */,
+				241F287330D4E276002C5BF7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		241F287330D4E276002C5BF7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				241F287230D4E276002C5BF7 /* SpeakerFlush.app */,
+				241F287F30D4E276002C5BF7 /* SpeakerFlushTests.xctest */,
+				241F288930D4E276002C5BF7 /* SpeakerFlushUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		241F287130D4E276002C5BF7 /* SpeakerFlush */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 241F289130D4E276002C5BF7 /* Build configuration list for PBXNativeTarget "SpeakerFlush" */;
+			buildPhases = (
+				241F286E30D4E276002C5BF7 /* Sources */,
+				241F286F30D4E276002C5BF7 /* Frameworks */,
+				241F287030D4E276002C5BF7 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				241F287430D4E276002C5BF7 /* SpeakerFlush */,
+			);
+			name = SpeakerFlush;
+			productName = SpeakerFlush;
+			productReference = 241F287230D4E276002C5BF7 /* SpeakerFlush.app */;
+			productType = "com.apple.product-type.application";
+		};
+		241F287E30D4E276002C5BF7 /* SpeakerFlushTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 241F289430D4E276002C5BF7 /* Build configuration list for PBXNativeTarget "SpeakerFlushTests" */;
+			buildPhases = (
+				241F287B30D4E276002C5BF7 /* Sources */,
+				241F287C30D4E276002C5BF7 /* Frameworks */,
+				241F287D30D4E276002C5BF7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				241F288130D4E276002C5BF7 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				241F288230D4E276002C5BF7 /* SpeakerFlushTests */,
+			);
+			name = SpeakerFlushTests;
+			productName = SpeakerFlushTests;
+			productReference = 241F287F30D4E276002C5BF7 /* SpeakerFlushTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		241F288830D4E276002C5BF7 /* SpeakerFlushUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 241F289730D4E276002C5BF7 /* Build configuration list for PBXNativeTarget "SpeakerFlushUITests" */;
+			buildPhases = (
+				241F288530D4E276002C5BF7 /* Sources */,
+				241F288630D4E276002C5BF7 /* Frameworks */,
+				241F288730D4E276002C5BF7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				241F288B30D4E276002C5BF7 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				241F288C30D4E276002C5BF7 /* SpeakerFlushUITests */,
+			);
+			name = SpeakerFlushUITests;
+			productName = SpeakerFlushUITests;
+			productReference = 241F288930D4E276002C5BF7 /* SpeakerFlushUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		241F286A30D4E276002C5BF7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					241F287130D4E276002C5BF7 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					241F287E30D4E276002C5BF7 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 241F287130D4E276002C5BF7;
+					};
+					241F288830D4E276002C5BF7 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 241F287130D4E276002C5BF7;
+					};
+				};
+			};
+			buildConfigurationList = 241F286D30D4E276002C5BF7 /* Build configuration list for PBXProject "SpeakerFlush" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 241F286930D4E276002C5BF7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 241F287330D4E276002C5BF7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				241F287130D4E276002C5BF7 /* SpeakerFlush */,
+				241F287E30D4E276002C5BF7 /* SpeakerFlushTests */,
+				241F288830D4E276002C5BF7 /* SpeakerFlushUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		241F287030D4E276002C5BF7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		241F287D30D4E276002C5BF7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		241F288730D4E276002C5BF7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		241F286E30D4E276002C5BF7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		241F287B30D4E276002C5BF7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		241F288530D4E276002C5BF7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		241F288130D4E276002C5BF7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 241F287130D4E276002C5BF7 /* SpeakerFlush */;
+			targetProxy = 241F288030D4E276002C5BF7 /* PBXContainerItemProxy */;
+		};
+		241F288B30D4E276002C5BF7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 241F287130D4E276002C5BF7 /* SpeakerFlush */;
+			targetProxy = 241F288A30D4E276002C5BF7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		241F288F30D4E276002C5BF7 /* Debug configuration for PBXProject "SpeakerFlush" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		241F289030D4E276002C5BF7 /* Release configuration for PBXProject "SpeakerFlush" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		241F289230D4E276002C5BF7 /* Debug configuration for PBXNativeTarget "SpeakerFlush" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GTXNJ53MJV;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SpeakerFlush/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xordia.SpeakerFlush;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		241F289330D4E276002C5BF7 /* Release configuration for PBXNativeTarget "SpeakerFlush" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GTXNJ53MJV;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SpeakerFlush/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xordia.SpeakerFlush;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		241F289530D4E276002C5BF7 /* Debug configuration for PBXNativeTarget "SpeakerFlushTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xordia.SpeakerFlushTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpeakerFlush.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpeakerFlush";
+			};
+			name = Debug;
+		};
+		241F289630D4E276002C5BF7 /* Release configuration for PBXNativeTarget "SpeakerFlushTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xordia.SpeakerFlushTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpeakerFlush.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpeakerFlush";
+			};
+			name = Release;
+		};
+		241F289830D4E276002C5BF7 /* Debug configuration for PBXNativeTarget "SpeakerFlushUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xordia.SpeakerFlushUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SpeakerFlush;
+			};
+			name = Debug;
+		};
+		241F289930D4E276002C5BF7 /* Release configuration for PBXNativeTarget "SpeakerFlushUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xordia.SpeakerFlushUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SpeakerFlush;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		241F286D30D4E276002C5BF7 /* Build configuration list for PBXProject "SpeakerFlush" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				241F288F30D4E276002C5BF7 /* Debug configuration for PBXProject "SpeakerFlush" */,
+				241F289030D4E276002C5BF7 /* Release configuration for PBXProject "SpeakerFlush" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		241F289130D4E276002C5BF7 /* Build configuration list for PBXNativeTarget "SpeakerFlush" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				241F289230D4E276002C5BF7 /* Debug configuration for PBXNativeTarget "SpeakerFlush" */,
+				241F289330D4E276002C5BF7 /* Release configuration for PBXNativeTarget "SpeakerFlush" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		241F289430D4E276002C5BF7 /* Build configuration list for PBXNativeTarget "SpeakerFlushTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				241F289530D4E276002C5BF7 /* Debug configuration for PBXNativeTarget "SpeakerFlushTests" */,
+				241F289630D4E276002C5BF7 /* Release configuration for PBXNativeTarget "SpeakerFlushTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		241F289730D4E276002C5BF7 /* Build configuration list for PBXNativeTarget "SpeakerFlushUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				241F289830D4E276002C5BF7 /* Debug configuration for PBXNativeTarget "SpeakerFlushUITests" */,
+				241F289930D4E276002C5BF7 /* Release configuration for PBXNativeTarget "SpeakerFlushUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 241F286A30D4E276002C5BF7 /* Project object */;
+	validationLevel = 1;
+}
