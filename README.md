@@ -1,6 +1,6 @@
 # Speaker Flush
 
-A standalone Expo/React Native speaker-tone and noise utility for iPhone, with an Android code path. The original Swift implementation is preserved on the [archive/native-swift branch](https://github.com/SpiritGun/speaker-flush/tree/archive/native-swift). No Newly account, SDK, or build service is required.
+A standalone Expo/React Native speaker-flush utility for iPhone, with an Android code path: one screen, one minute of tone sweep and noise. The original Swift implementation is preserved on the [archive/native-swift branch](https://github.com/SpiritGun/speaker-flush/tree/archive/native-swift). No Newly account, SDK, or build service is required.
 
 ## Development
 
@@ -41,12 +41,13 @@ Optional EAS alternative: configure your own Expo account and project using `bun
 
 - [ ] Launch offline; no login, recording, or microphone prompt. Inspect the generated Info.plist and merged Android manifest for unexpected permissions.
 - [ ] Start/stop a flush repeatedly, including rapid taps; verify no ghost playback and no false completion.
-- [ ] Verify a completed 15/30/60-second flush adds exactly one count; stopping early does not.
-- [ ] Switch tabs and playback modes; verify one sound session at a time.
-- [ ] Change white/pink/brown noise repeatedly, adjusting the volume. The original sleep timer and progress must continue.
-- [ ] Lock the screen during a timed noise session; verify it fades out and stops at the original deadline.
+- [ ] Verify a completed flush adds exactly one count; stopping early does not.
+- [ ] Full minute: the tone sweeps 100 → 500 Hz for 30 s (the Hz reading climbs, the water evaporates), then pink, brown and white noise, 10 s each, with the exhaust flame.
+- [ ] Drag around the dial while idle: ticks click like the date picker, firmer at 1 and 60 s. A dial of 45 s starts at 300 Hz; 30 s or less starts in the noise. Touching the ring never starts or stops a run.
+- [ ] Switch Moisture/Dust while idle and mid-flush; mid-flush restarts from the dial and does not count.
+- [ ] Lock the screen mid-flush; verify the stages keep time and it fades out at the deadline.
 - [ ] Interrupt active playback with a call/Siri and disconnect headphones. Playback should stop and the UI reset without auto-resuming.
-- [ ] Verify dark/light themes, haptics, saved settings, ratings, and small/iPhone ProMotion device performance.
+- [ ] Verify the app stays dark on a light-mode phone; haptics, saved dial/material/count, ratings, and shader performance on small and ProMotion iPhones.
 - [ ] Test on Android before advertising Android or Android background-playback support.
 - [ ] Review App Store privacy details and current Apple submission requirements.
 

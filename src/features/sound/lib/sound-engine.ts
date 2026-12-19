@@ -45,7 +45,6 @@ interface Voice {
   chain: AudioNode[];
   envelope: GainNode;
   volume: GainNode;
-  oscillator: OscillatorNode | null;
 }
 
 /** What a voice's builder made: its sources, already connected to `input` and started. */
@@ -53,7 +52,6 @@ interface Built {
   node: Source;
   sources: Source[];
   chain: AudioNode[];
-  oscillator: OscillatorNode | null;
 }
 
 let active: Voice | null = null;
@@ -231,28 +229,6 @@ function begin(
   });
 }
 
-export function playTone(frequency: number, options: PlayOptions) {
-  return begin((ctx, input, now) => {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = frequency;
-    osc.connect(input);
-    osc.start(now);
-    return { node: osc, sources: [osc], chain: [], oscillator: osc };
-  }, options);
-}
-
-export function playNoise(color: NoiseColor, options: PlayOptions) {
-  return begin((ctx, input, now) => {
-    const node = ctx.createBufferSource();
-    node.buffer = makeNoise(ctx, color);
-    node.loop = true;
-    node.connect(input);
-    node.start(now);
-    return { node, sources: [node], chain: [], oscillator: null };
-  }, options);
-}
-
 /**
  * The flush program (see lib/sweep.ts), as one voice: a 100→500 Hz sweep, then the
  * exhaust, pink, brown and white noise in turn. The exhaust ignites: its filter opens from
@@ -359,20 +335,8 @@ export function playFlush(options: PlayOptions & { stopAt: number }) {
     }
     // The white noise always ends last: its end is the program's end.
     const node = sources[sources.length - 1];
-    return { node, sources, chain, oscillator: null };
+    return { node, sources, chain };
   }, options);
-}
-
-export function setToneFrequency(frequency: number) {
-  if (!active?.oscillator || !context) return;
-  active.oscillator.frequency.setTargetAtTime(frequency, context.currentTime, 0.02);
-}
-
-export function setVolume(volume: number) {
-  if (!active || !context) return;
-  // A separate gain protects the scheduled end-of-session fade from slider changes.
-  active.volume.gain.cancelAndHoldAtTime(context.currentTime);
-  active.volume.gain.setTargetAtTime(volume, context.currentTime, 0.03);
 }
 
 export function stopSound(immediate = false) {

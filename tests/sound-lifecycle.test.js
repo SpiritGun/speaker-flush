@@ -101,7 +101,6 @@ beforeEach(async () => {
   now = 1_000_000;
   clock = spyOn(Date, 'now').mockImplementation(() => now);
   useSoundStore.setState({
-    frequency: 165, noise: 'pink', volume: 0.5, ejectSeconds: '15', sleepMinutes: '15',
     flushSeconds: 15, material: 'moisture',
     flushCount: 0, lastFlushAt: null, clearedAt: null, errorMessage: null,
   });
@@ -133,38 +132,32 @@ describe('sound lifecycle', () => {
     activation.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
     state().startEject();
     await settle();
-    state().startNoise();
+    // Switching material restarts the flush as a new session.
+    state().setMaterial('dust');
     reject(new Error('old request failed'));
     await settle();
-    expect(state().mode).toBe('noise');
+    expect(state().mode).toBe('eject');
     expect(state().errorMessage).toBeNull();
-    expect(nodes).toHaveLength(1);
-  });
-
-  test('noise changes preserve the original timer and cross-fade the old voice', async () => {
-    state().startNoise();
-    await settle();
-    const { stopAt, startedAt } = state();
-    const original = nodes[0];
-    now += 10_000;
-    state().setNoise('brown');
-    await settle();
-    expect(state().stopAt).toBe(stopAt);
-    expect(state().startedAt).toBe(startedAt);
+    // Only the newer flush built a graph: brown (under way) and white.
     expect(nodes).toHaveLength(2);
-    expect(original.stop.mock.calls.length).toBeGreaterThan(1);
-    expect(gains[0].gain.cancelAndHoldAtTime).toHaveBeenCalled();
-    expect(nodes[1].stop.mock.calls[0][0]).toBeCloseTo(10 + 890);
-    original.onended?.();
-    expect(state().mode).toBe('noise');
   });
 
-  test('volume adjustment leaves native end fade scheduled', async () => {
-    state().startNoise();
+  test('restarting a flush cross-fades the old voice out, at its real level', async () => {
+    state().startEject();
     await settle();
-    state().setVolume(0.2);
-    expect(gains[0].gain.cancelAndHoldAtTime).not.toHaveBeenCalled();
-    expect(gains[1].gain.setTargetAtTime).toHaveBeenLastCalledWith(0.2, 10, 0.03);
+    const original = [...nodes];
+    now += 5_000;
+    state().setMaterial('dust');
+    await settle();
+    // The old envelope holds wherever it was, then fades; its sources stop after the fade.
+    expect(gains[0].gain.cancelAndHoldAtTime).toHaveBeenCalled();
+    for (const node of original) expect(node.stop.mock.calls.length).toBeGreaterThan(0);
+    // The new flush ends at its own deadline, the dial's full length from the restart.
+    expect(state().stopAt).toBe(now + 15_000);
+    expect(endNode().stop.mock.calls.at(-1)[0]).toBeCloseTo(10 + 15);
+    // The old voice ending late must not end the new one.
+    original.at(-1).onended?.();
+    expect(state().mode).toBe('eject');
   });
 
   test('a real native completion counts exactly once', async () => {
@@ -200,7 +193,7 @@ describe('sound lifecycle', () => {
       // Every source of the flush is torn down, not just the one that ends it.
       for (const node of nodes) expect(node.disconnect).toHaveBeenCalled();
       const flushSources = nodes.length;
-      state().startNoise();
+      state().startEject();
       await settle();
       listeners.get('routeChange')({ reason: 'OldDeviceUnavailable' });
       await settle();

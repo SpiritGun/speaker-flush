@@ -3,14 +3,9 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { maybeAskForRating } from '@/features/sound/lib/rating-prompt';
-import {
-  playFlush,
-  playNoise,
-  setVolume as setEngineVolume,
-  stopSound,
-} from '@/features/sound/lib/sound-engine';
+import { playFlush, stopSound } from '@/features/sound/lib/sound-engine';
 import { FLUSH_DEFAULT_SECONDS, FLUSH_MIN_SECONDS, FLUSH_TOTAL_SECONDS } from '@/features/sound/lib/sweep';
-import type { SoundState } from '@/features/sound/types/sound';
+import type { FlushMaterial, SoundState } from '@/features/sound/types/sound';
 import { zustandStorage } from '@/lib/storage';
 
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -26,6 +21,9 @@ function describe(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return 'The speaker is busy with another app. Close it and try again.';
 }
+
+/** What is kept between launches. */
+type Persisted = Pick<SoundState, 'flushCount' | 'lastFlushAt' | 'flushSeconds' | 'material'>;
 
 export const useSoundStore = create<SoundState>()(
   persist(
@@ -45,11 +43,11 @@ export const useSoundStore = create<SoundState>()(
 
       const finish = (request: number) => {
         if (request !== playbackRequest) return;
-        const { mode, stopAt } = get();
+        const { stopAt } = get();
         // Unexpected early endings or interruptions aren't successful flushes.
         const completed = stopAt !== null && Date.now() >= stopAt - 150;
         reset();
-        if (mode !== 'eject' || !completed) return;
+        if (!completed) return;
         set((s) => ({
           clearedAt: Date.now(),
           flushCount: s.flushCount + 1,
@@ -59,39 +57,25 @@ export const useSoundStore = create<SoundState>()(
         maybeAskForRating(get().flushCount);
       };
 
-      const launch = (mode: 'eject' | 'noise', stopAt: number | null) => {
+      const launch = (stopAt: number) => {
         const request = ++playbackRequest;
         clearStopTimer();
-        const state = get();
-        const onEnded = () => finish(request);
-        const playback =
-          mode === 'eject' && stopAt !== null
-            ? playFlush({ volume: 1, stopAt, onEnded })
-            : playNoise(state.noise, { volume: state.volume, stopAt, onEnded });
-        void playback.then((started) => {
-          if (request !== playbackRequest) return;
-          if (!started) {
-            reset(true);
-            return;
-          }
-          // The volume slider may have moved while the native audio session was activating.
-          if (mode === 'noise') setEngineVolume(get().volume);
-        }).catch((error) => fail(request, error));
+        void playFlush({ volume: 1, stopAt, onEnded: () => finish(request) })
+          .then((started) => {
+            if (request === playbackRequest && !started) reset(true);
+          })
+          .catch((error) => fail(request, error));
         // The audio graph owns completion. The UI fallback only resets an expired
         // session (even if activation hung); it never credits an unconfirmed flush.
-        if (stopAt !== null) {
-          stopTimer = setTimeout(() => {
+        stopTimer = setTimeout(
+          () => {
             if (request === playbackRequest) reset(true);
-          }, Math.max(0, stopAt - Date.now()) + 1000);
-        }
+          },
+          Math.max(0, stopAt - Date.now()) + 1000,
+        );
       };
 
       return {
-        frequency: 165,
-        ejectSeconds: '30',
-        noise: 'pink',
-        volume: 0.5,
-        sleepMinutes: '0',
         flushCount: 0,
         lastFlushAt: null,
         flushSeconds: FLUSH_DEFAULT_SECONDS,
@@ -103,21 +87,9 @@ export const useSoundStore = create<SoundState>()(
         clearedAt: null,
         errorMessage: null,
 
-        setFrequency: (frequency) => set({ frequency }),
-        setEjectSeconds: (ejectSeconds) => set({ ejectSeconds }),
-        setNoise: (noise) => {
-          if (get().noise === noise) return;
-          set({ noise });
-          // Cross-fade without resetting the user's existing sleep deadline or ring.
-          if (get().mode === 'noise') launch('noise', get().stopAt);
-        },
-        setVolume: (volume) => {
-          set({ volume });
-          if (get().mode === 'noise') setEngineVolume(volume);
-        },
-        setSleepMinutes: (sleepMinutes) => set({ sleepMinutes }),
         setFlushSeconds: (seconds) =>
           set({ flushSeconds: Math.round(Math.min(FLUSH_TOTAL_SECONDS, Math.max(FLUSH_MIN_SECONDS, seconds))) }),
+
         setMaterial: (material) => {
           if (material === get().material) return;
           set({ material });
@@ -129,19 +101,10 @@ export const useSoundStore = create<SoundState>()(
           // The flush program always ends at stopAt; the dial runs its last N seconds.
           // startedAt is when the program's second 0 would have been, so the screen and
           // the orb read the current stage straight from it.
-          const seconds = get().flushSeconds;
-          const stopAt = Date.now() + seconds * 1000;
+          const stopAt = Date.now() + get().flushSeconds * 1000;
           const startedAt = stopAt - FLUSH_TOTAL_SECONDS * 1000;
           set({ mode: 'eject', startedAt, stopAt, clearedAt: null, errorMessage: null });
-          launch('eject', stopAt);
-        },
-
-        startNoise: () => {
-          const minutes = Number(get().sleepMinutes);
-          const now = Date.now();
-          const stopAt = minutes > 0 ? now + minutes * 60_000 : null;
-          set({ mode: 'noise', startedAt: now, stopAt, clearedAt: null, errorMessage: null });
-          launch('noise', stopAt);
+          launch(stopAt);
         },
 
         stop: reset,
@@ -151,18 +114,26 @@ export const useSoundStore = create<SoundState>()(
     },
     {
       name: 'sound',
+      version: 2,
       storage: createJSONStorage(() => zustandStorage),
-      partialize: (s) => ({
-        frequency: s.frequency,
-        ejectSeconds: s.ejectSeconds,
-        noise: s.noise,
-        volume: s.volume,
-        sleepMinutes: s.sleepMinutes,
+      partialize: (s): Persisted => ({
         flushCount: s.flushCount,
         lastFlushAt: s.lastFlushAt,
         flushSeconds: s.flushSeconds,
         material: s.material,
       }),
+      // Earlier versions also kept the frequency slider, durations, noise and sleep timer.
+      // Keep the flush history and drop the rest.
+      migrate: (stored) => {
+        const old = (stored ?? {}) as Partial<Persisted>;
+        const material: FlushMaterial = old.material === 'dust' ? 'dust' : 'moisture';
+        return {
+          flushCount: typeof old.flushCount === 'number' ? old.flushCount : 0,
+          lastFlushAt: typeof old.lastFlushAt === 'number' ? old.lastFlushAt : null,
+          flushSeconds: typeof old.flushSeconds === 'number' ? old.flushSeconds : FLUSH_DEFAULT_SECONDS,
+          material,
+        } as SoundState;
+      },
     },
   ),
 );

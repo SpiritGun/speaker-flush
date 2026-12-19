@@ -72,7 +72,7 @@ export default function ExpelMoistureScreen() {
       <RubberBackdrop />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="grow px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+        contentContainerClassName="grow px-5 pt-safe-offset-2 pb-safe-offset-6 gap-6"
         showsVerticalScrollIndicator={false}>
         <EngravedTitle text={material === 'dust' ? 'Expel Dust' : 'Expel Moisture'} />
 
@@ -106,8 +106,8 @@ export default function ExpelMoistureScreen() {
 
         <JewelToggle value={material} onChange={setMaterial} />
 
-        {/* The tip rests toward the bottom of the screen, clear of the tab bar. */}
-        <View className="flex-1 justify-end pb-6">
+        {/* The tip rests toward the bottom of the screen, with room to breathe below it. */}
+        <View className="flex-1 justify-end pb-10">
           <RotatingTip parts={TIP} />
         </View>
       </ScrollView>
