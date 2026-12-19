@@ -5,7 +5,6 @@ import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect } from 'react';
 import { Appearance, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { SoundErrorAlert } from '@/features/sound/components/sound-error-alert';
 import { observePlaybackInterruptions } from '@/features/sound/lib/sound-engine';
@@ -29,14 +28,12 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
-        <HeroUINativeProvider>
-          <ThemeProvider value={DarkTheme}>
-            <Stack screenOptions={{ headerShown: false }} />
-            <SoundErrorAlert />
-          </ThemeProvider>
-        </HeroUINativeProvider>
-      </KeyboardProvider>
+      <HeroUINativeProvider>
+        <ThemeProvider value={DarkTheme}>
+          <Stack screenOptions={{ headerShown: false }} />
+          <SoundErrorAlert />
+        </ThemeProvider>
+      </HeroUINativeProvider>
     </GestureHandlerRootView>
   );
 }

@@ -38,7 +38,7 @@ noise begins. Everything is scheduled on the audio clock up front.
           (◆)          (◇)          ← Moisture (Laguz rune) / Dust (earth sign) gems
         MOISTURE       DUST          ← engraved, plasma in each gem's colour
 
-     Volume up, speaker facing down.  ← four italic parts, crossfading, 8.4 s each
+     Volume to max, speaker facing down.  ← four italic parts, crossfading, 8.4 s each
 ```
 
 ## Materials

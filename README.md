@@ -51,7 +51,7 @@ Optional EAS alternative: configure your own Expo account and project using `bun
 - [ ] Test on Android before advertising Android or Android background-playback support.
 - [ ] Review App Store privacy details and current Apple submission requirements.
 
-Use only comfortable listening volumes, and do not use headphones for a speaker flush. A tone session does not verify water removal or repair the speaker.
+Turn the phone's volume all the way up for the best effect, and play through the built-in speaker, not headphones (unplugging stops a flush). A flush does not verify water removal or repair the speaker.
 
 ## Checks
 

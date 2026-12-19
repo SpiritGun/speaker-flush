@@ -15,7 +15,7 @@ import { useSoundStore } from '@/features/sound/store/sound-store';
 const CLEAR_MOMENT_MS = 8000;
 
 const TIP = [
-  'Volume up, speaker facing down.',
+  'Volume to max, speaker facing down.',
   `Thirty seconds of tone sweeping ${SWEEP_FROM_HZ} to ${SWEEP_TO_HZ} Hz shakes it loose.`,
   'Powerful noise for the last 30 seconds.',
   'Drag around the dial to start part-way.',

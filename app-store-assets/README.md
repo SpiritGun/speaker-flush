@@ -53,4 +53,4 @@ No iPad screenshots: the App Store listing is iPhone only.
 
 Before submission, compare these screenshots with the final production build and regenerate any that differ.
 
-Every feature shown is in the current build: water eject tones (15, 30 or 60 s), adjustable frequency (100–500 Hz), white, pink and brown noise, the volume control, and a sleep timer that keeps playing with the screen locked. There are no claims of guaranteed water removal, dust removal or repairs, no microphone features, and no ratings, reviews or awards.
+**These screenshots predate the one-screen redesign and must be regenerated before submission.** The current build is a single screen: a one-minute flush (a 100–500 Hz tone sweep for 30 s, then pink, brown and white noise for 30 s), a dial to start part-way, a Moisture/Dust choice and a flush counter. There is no frequency slider, duration picker, noise page, volume control or sleep timer. Any new screenshots must make no claims of guaranteed water removal, dust removal or repairs, no microphone features, and no ratings, reviews or awards.
