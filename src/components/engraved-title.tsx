@@ -118,7 +118,7 @@ export function EngravedTitle({ text, size = 'title', dim = false, plasma = 'ang
     const total = widths.reduce((sum, w) => sum + w, 0) + tracking * (ids.length - 1);
     let x = (width - total) / 2;
     const baseline = height / 2 + fontSize * 0.35;
-    const path = Skia.Path.Make();
+    const path = Skia.PathBuilder.Make();
     const placed = ids.map((id, i) => {
       const glyph = { id, pos: { x, y: baseline } };
       const letter = Skia.Path.MakeFromText(label[i] ?? '', x, baseline, font);
@@ -126,7 +126,7 @@ export function EngravedTitle({ text, size = 'title', dim = false, plasma = 'ang
       x += widths[i] + tracking;
       return glyph;
     });
-    return { glyphs: placed, outline: path };
+    return { glyphs: placed, outline: path.detach() };
   }, [label, width, font, fontSize, tracking, height]);
 
   const tones = useMemo(() => {

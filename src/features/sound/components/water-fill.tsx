@@ -1,6 +1,5 @@
 import { Circle, Shader, Skia } from '@shopify/react-native-skia';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   type SharedValue,
   useDerivedValue,
@@ -34,7 +33,7 @@ const FLAME_EASE = 0.35;
 /** The last part of each noise stage blends into the next colour. */
 const HUE_BLEND = 0.8;
 
-interface WaterFillProps {
+interface WaterOptions {
   cx: number;
   cy: number;
   r: number;
@@ -55,11 +54,18 @@ interface WaterFillProps {
 }
 
 /**
- * The animated water inside the sound disc. It evaporates as the timer runs. Must be a child of a Skia <Canvas>.
- * The clock only runs while the screen is focused (tabs mount eagerly), and the display
- * link pauses it in the background, so an unseen disc costs nothing.
+ * The state behind the orb's water: its clock, level, sand, exhaust flame and ripple,
+ * as shader uniforms. It evaporates as the timer runs.
+ *
+ * Call it from the component that owns the <Canvas>, never from inside one: Skia draws a
+ * canvas's children with its own renderer, where the app's navigation and theme don't
+ * reach. `visible` (the screen is focused) gates the clock, since tabs mount eagerly and
+ * an unseen orb should cost nothing; the display link also pauses it in the background.
  */
-export function WaterFill({ cx, cy, r, color, active, progress, evaporateBy, flushStartedAt, dust, tap, tapAge }: WaterFillProps) {
+export function useWaterUniforms(
+  { cx, cy, r, color, active, progress, evaporateBy, flushStartedAt, dust, tap, tapAge }: WaterOptions,
+  visible: boolean,
+) {
   const reduceMotion = useReducedMotion();
   const time = useSharedValue(0);
   const energy = useSharedValue(active ? 1 : 0);
@@ -107,14 +113,11 @@ export function WaterFill({ cx, cy, r, color, active, progress, evaporateBy, flu
     }
   }, false);
 
-  useFocusEffect(
-    useCallback(() => {
-      clock.setActive(true);
-      return () => clock.setActive(false);
-    }, [clock]),
-  );
+  useEffect(() => {
+    clock.setActive(visible);
+  }, [clock, visible]);
 
-  const uniforms = useDerivedValue(() => ({
+  return useDerivedValue(() => ({
     uCenter: [cx, cy],
     uRadius: r,
     uTime: time.get(),
@@ -128,7 +131,17 @@ export function WaterFill({ cx, cy, r, color, active, progress, evaporateBy, flu
     uTap: tap.get(),
     uTapAge: tapAge.get(),
   }));
+}
 
+interface WaterFillProps {
+  cx: number;
+  cy: number;
+  r: number;
+  uniforms: ReturnType<typeof useWaterUniforms>;
+}
+
+/** Draws the orb's water. A plain drawing: safe inside a Skia <Canvas>. */
+export function WaterFill({ cx, cy, r, uniforms }: WaterFillProps) {
   return (
     <Circle cx={cx} cy={cy} r={r}>
       <Shader source={waterShader} uniforms={uniforms} />

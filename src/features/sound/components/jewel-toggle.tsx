@@ -91,23 +91,23 @@ const gemShader = compile(GEM_SOURCE);
 
 /** Laguz, the rune of water: a stave with a branch falling from its top. */
 function waterRune(cx: number, cy: number) {
-  const p = Skia.Path.Make();
+  const p = Skia.PathBuilder.Make();
   p.moveTo(cx - 3, cy + 8);
   p.lineTo(cx - 3, cy - 8);
   p.lineTo(cx + 4.5, cy - 2.5);
-  return p;
+  return p.detach();
 }
 
 /** Earth and sand: a falling triangle crossed by a bar. */
 function sandRune(cx: number, cy: number) {
-  const p = Skia.Path.Make();
+  const p = Skia.PathBuilder.Make();
   p.moveTo(cx - 7, cy - 5);
   p.lineTo(cx + 7, cy - 5);
   p.lineTo(cx, cy + 7);
   p.close();
   p.moveTo(cx - 5.5, cy + 0.5);
   p.lineTo(cx + 5.5, cy + 0.5);
-  return p;
+  return p.detach();
 }
 
 interface JewelProps {

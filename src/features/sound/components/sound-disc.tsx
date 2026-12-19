@@ -1,8 +1,9 @@
 import { BlurMask, Canvas, Group, Path, Skia } from '@shopify/react-native-skia';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColor } from 'heroui-native';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type AccessibilityActionEvent, Text, View, useWindowDimensions } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Presets } from 'react-native-pulsar';
 import Animated, {
@@ -16,7 +17,7 @@ import Animated, {
 
 import { pressHaptic } from '@/components/pressable';
 import { Fonts } from '@/constants/theme';
-import { WaterFill } from '@/features/sound/components/water-fill';
+import { WaterFill, useWaterUniforms } from '@/features/sound/components/water-fill';
 import { FLUSH_SWEEP_SECONDS, FLUSH_TOTAL_SECONDS } from '@/features/sound/lib/sweep';
 import { easings, springs, timing } from '@/lib/motion';
 
@@ -70,14 +71,14 @@ const ORB_SLOP = 4;
 const LABEL_SPAN = 0.72;
 
 function tickPath(center: number, outer: number, from: number, to: number) {
-  const path = Skia.Path.Make();
+  const path = Skia.PathBuilder.Make();
   for (let i = from; i < to; i++) {
     const a = -Math.PI / 2 + (i / TICKS) * Math.PI * 2;
     const len = i % 5 === 0 ? MAJOR_TICK : TICK;
     path.moveTo(center + Math.cos(a) * outer, center + Math.sin(a) * outer);
     path.lineTo(center + Math.cos(a) * (outer - len), center + Math.sin(a) * (outer - len));
   }
-  return path;
+  return path.detach();
 }
 
 export function SoundDisc({
@@ -147,6 +148,32 @@ export function SoundDisc({
   }, [lighted, glow]);
 
   const glowOpacity = useDerivedValue(() => 0.35 + 0.55 * glow.get());
+
+  // The orb's animation runs only while this screen is on view. Worked out here, not in
+  // the canvas: Skia draws a canvas's children where navigation doesn't reach.
+  const [visible, setVisible] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setVisible(true);
+      return () => setVisible(false);
+    }, []),
+  );
+  const water = useWaterUniforms(
+    {
+      cx: center,
+      cy: center,
+      r: waterRadius,
+      color: accent,
+      active,
+      progress,
+      evaporateBy: flush ? FLUSH_SWEEP_SECONDS / FLUSH_TOTAL_SECONDS : 1,
+      flushStartedAt,
+      dust,
+      tap,
+      tapAge,
+    },
+    visible,
+  );
 
   const squashStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: 1 + SQUASH_X * squash.get() }, { scaleY: 1 - SQUASH_Y * squash.get() }],
@@ -240,19 +267,7 @@ export function SoundDisc({
         style={{ width: size, height: size }}>
         <Canvas style={{ position: 'absolute', width: size, height: size }}>
           <Group transform={orbTransform} origin={{ x: center, y: center }}>
-            <WaterFill
-              cx={center}
-              cy={center}
-              r={waterRadius}
-              color={accent}
-              active={active}
-              progress={progress}
-              evaporateBy={flush ? FLUSH_SWEEP_SECONDS / FLUSH_TOTAL_SECONDS : 1}
-              flushStartedAt={flushStartedAt}
-              dust={dust}
-              tap={tap}
-              tapAge={tapAge}
-            />
+            <WaterFill cx={center} cy={center} r={waterRadius} uniforms={water} />
           </Group>
           <Path path={ring} style="stroke" strokeWidth={TRACK} color={border} />
           <Path path={dimTicks} style="stroke" strokeWidth={TICK_WIDTH} color={muted} opacity={0.35} />
