@@ -9,7 +9,7 @@ export default function AppTabs() {
   return (
     <NativeTabs backgroundColor={background} tintColor={accent}>
       <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Water eject</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Expel</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="drop.fill" md="water_drop" />
       </NativeTabs.Trigger>
 
