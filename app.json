@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.xordia.SpeakerFlush",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -50,7 +50,8 @@
           "androidForegroundService": true,
           "androidFSTypes": [
             "mediaPlayback"
-          ]
+          ],
+          "iosMicrophonePermission": "Speaker Flush uses an audio library that supports microphones, but the app only plays sounds and does not access or record your microphone."
         }
       ],
       [
