@@ -6,6 +6,9 @@ export type EjectSeconds = '15' | '30' | '60';
 
 export type SleepMinutes = '0' | '15' | '30' | '60';
 
+/** What the flush is clearing: shown as water or as sand in the orb. */
+export type FlushMaterial = 'moisture' | 'dust';
+
 export interface SoundState {
   frequency: number;
   ejectSeconds: EjectSeconds;
@@ -14,6 +17,9 @@ export interface SoundState {
   sleepMinutes: SleepMinutes;
   flushCount: number;
   lastFlushAt: number | null;
+  /** The dial: how many of the program's 60 seconds to run (its last N). */
+  flushSeconds: number;
+  material: FlushMaterial;
 
   mode: PlaybackMode;
   startedAt: number | null;
@@ -27,6 +33,9 @@ export interface SoundState {
   setNoise: (noise: NoiseColor) => void;
   setVolume: (volume: number) => void;
   setSleepMinutes: (minutes: SleepMinutes) => void;
+  setFlushSeconds: (seconds: number) => void;
+  /** Switching while a flush runs restarts it, from the dial's start point. */
+  setMaterial: (material: FlushMaterial) => void;
   startEject: () => void;
   startNoise: () => void;
   stop: (immediate?: boolean) => void;

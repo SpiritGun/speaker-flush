@@ -3,6 +3,8 @@ import { useThemeColor } from 'heroui-native';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { EngravedTitle } from '@/components/engraved-title';
+import { RubberBackdrop } from '@/components/rubber-backdrop';
 import { Segmented } from '@/components/segmented';
 import { LevelSlider } from '@/features/sound/components/level-slider';
 import { SoundDisc } from '@/features/sound/components/sound-disc';
@@ -50,67 +52,74 @@ export default function NoiseScreen() {
   const caption = !playing
     ? 'Tap to play'
     : stopAt === null
-      ? 'Playing · tap to stop'
+      ? 'Playing // tap to stop'
       : `Stops in ${formatClock(remaining)}`;
 
+  // The ring reads as a 60-minute clock here: one lit tick per minute of sleep timer left.
+  const lit = playing ? (stopAt === null ? 60 : Math.ceil(remaining / 60)) : Number(sleepMinutes);
+
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
-      showsVerticalScrollIndicator={false}>
-      <Text className="text-3xl font-bold text-foreground" numberOfLines={1}>
-        Noise
-      </Text>
+    <View className="flex-1 bg-background">
+      <RubberBackdrop />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+        showsVerticalScrollIndicator={false}>
+        <EngravedTitle text="Sleep Noise" />
 
-      <SoundDisc
-        active={playing}
-        startedAt={startedAt}
-        stopAt={stopAt}
-        symbol={
-          playing
-            ? { ios: 'waveform', android: 'graphic_eq' }
-            : { ios: 'play.fill', android: 'play_arrow' }
-        }
-        title={NOISE_NAMES[noise]}
-        caption={caption}
-        accessibilityLabel={playing ? `Stop ${NOISE_NAMES[noise]}` : `Play ${NOISE_NAMES[noise]}`}
-        onPress={toggle}
-      />
-
-      <View className="gap-3">
-        <Segmented<NoiseColor>
-          values={['white', 'pink', 'brown']}
-          labels={['White', 'Pink', 'Brown']}
-          value={noise}
-          onChange={setNoise}
+        <SoundDisc
+          active={playing}
+          startedAt={startedAt}
+          stopAt={stopAt}
+          lit={lit}
+          symbol={playing ? { ios: 'waveform', android: 'graphic_eq' } : { ios: 'play.fill', android: 'play_arrow' }}
+          title={NOISE_NAMES[noise]}
+          caption={caption}
+          accessibilityLabel={playing ? `Stop ${NOISE_NAMES[noise]}` : `Play ${NOISE_NAMES[noise]}`}
+          onPress={toggle}
         />
-        <Text className="text-center text-sm text-muted">{NOISE_HINTS[noise]}</Text>
-      </View>
 
-      <Card>
-        <Text className="text-base font-semibold text-foreground">Volume</Text>
-        <View className="flex-row items-center gap-3">
-          <SymbolView name={{ ios: 'speaker.fill', android: 'volume_mute' }} size={18} tintColor={muted} />
-          <LevelSlider value={volume} minimumValue={0} maximumValue={1} accessibilityLabel="Volume" onValueChange={setVolume} />
-          <SymbolView name={{ ios: 'speaker.wave.3.fill', android: 'volume_up' }} size={18} tintColor={muted} />
-        </View>
-      </Card>
-
-      <View className="gap-3">
-        <View className="flex-row items-center gap-2">
-          <SymbolView name={{ ios: 'moon.zzz.fill', android: 'bedtime' }} size={18} tintColor={muted} />
-          <Text className="text-base font-semibold text-foreground">Sleep timer</Text>
-        </View>
-        <View pointerEvents={playing ? 'none' : 'auto'} className={playing ? 'opacity-50' : undefined}>
-          <Segmented<SleepMinutes>
-            values={['0', '15', '30', '60']}
-            labels={['Off', '15 min', '30 min', '60 min']}
-            value={sleepMinutes}
-            onChange={setSleepMinutes}
+        <View className="gap-3">
+          <Segmented<NoiseColor>
+            values={['white', 'pink', 'brown']}
+            labels={['White', 'Pink', 'Brown']}
+            value={noise}
+            onChange={setNoise}
           />
+          <Text className="text-center text-sm text-muted">{NOISE_HINTS[noise]}</Text>
         </View>
-        <Text className="text-sm text-muted">Keeps playing with the screen locked, then fades out.</Text>
-      </View>
-    </ScrollView>
+
+        <Card>
+          <Text className="text-base font-semibold text-foreground">Volume</Text>
+          <View className="flex-row items-center gap-3">
+            <SymbolView name={{ ios: 'speaker.fill', android: 'volume_mute' }} size={18} tintColor={muted} />
+            <LevelSlider
+              value={volume}
+              minimumValue={0}
+              maximumValue={1}
+              accessibilityLabel="Volume"
+              onValueChange={setVolume}
+            />
+            <SymbolView name={{ ios: 'speaker.wave.3.fill', android: 'volume_up' }} size={18} tintColor={muted} />
+          </View>
+        </Card>
+
+        <View className="gap-3">
+          <View className="flex-row items-center gap-2">
+            <SymbolView name={{ ios: 'moon.zzz.fill', android: 'bedtime' }} size={18} tintColor={muted} />
+            <Text className="text-base font-semibold text-foreground">Sleep timer</Text>
+          </View>
+          <View pointerEvents={playing ? 'none' : 'auto'} className={playing ? 'opacity-50' : undefined}>
+            <Segmented<SleepMinutes>
+              values={['0', '15', '30', '60']}
+              labels={['Off', '15 min', '30 min', '60 min']}
+              value={sleepMinutes}
+              onChange={setSleepMinutes}
+            />
+          </View>
+          <Text className="text-sm text-muted">Keeps playing with the screen locked, then fades out.</Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

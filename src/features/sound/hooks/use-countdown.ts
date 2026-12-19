@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { type FlushPhase, flushPhase } from '@/features/sound/lib/sweep';
+
 const TICK_MS = 250;
 
 /** Whole seconds left until `stopAt`, ticking while it is in the future. */
@@ -38,4 +40,21 @@ export function formatClock(totalSeconds: number): string {
   const s = totalSeconds % 60;
   if (m === 0) return `${s} s`;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+const PHASE_TICK_MS = 100;
+
+/** Where the flush program is right now (refreshed ten times a second), or null when idle. */
+export function useFlushPhase(startedAt: number | null): FlushPhase | null {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (startedAt === null) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), PHASE_TICK_MS);
+    return () => clearInterval(id);
+  }, [startedAt]);
+
+  if (startedAt === null) return null;
+  return flushPhase((now - startedAt) / 1000);
 }

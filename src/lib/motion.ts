@@ -49,6 +49,10 @@ export const timing = {
   draw: { duration: durations.draw, easing: easings.enter },
 } as const;
 
+/** A message rotating in place: a slow, soft crossfade (still under the 600ms ceiling). */
+export const messageIn = FadeIn.duration(durations.draw).easing(easings.move);
+export const messageOut = FadeOut.duration(durations.draw).easing(easings.move);
+
 /** Entering preset for list items / content arriving after mount. */
 export const fadeIn = FadeIn.duration(durations.base).easing(easings.enter);
 
@@ -99,4 +103,6 @@ export const springs = {
   press: { dampingRatio: 1, duration: durations.base },
   /** The signature moment / a gesture release settling into place. */
   settle: { dampingRatio: 0.95, duration: 300 },
+  /** The disc's rubber stamp release: one soft, visible rebound, then still. */
+  rubber: { dampingRatio: 0.55, duration: 420 },
 } as const;
