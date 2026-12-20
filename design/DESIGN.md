@@ -1,57 +1,66 @@
 # Speaker Flush — design
 
-One screen, dark only, built to feel like a luxury object: a glowing orb set into soft-touch
-rubber, an instrument dial around it, and two gems below.
+One screen, dark only, built to feel like a luxury object: a glass orb of water set into
+soft-touch rubber, an instrument dial around it, and nothing else asking for attention.
 
 ## Ground
 
-- **Subject:** a phone speaker full of water (or dust), and sound as the thing that pushes it out.
-- **Who:** anyone who just dropped their phone in the pool, the sink or the rain, or whose
-  speaker sounds muffled with lint.
+- **Subject:** a phone speaker full of water, and sound as the thing that pushes it out.
+- **Who:** anyone who just dropped their phone in the pool, the sink or the rain.
 - **Core action:** one tap on the orb, then watch it work. Stop with another tap.
 - **Moment of use:** wet, rushed, one-handed, phone held speaker-down. The orb is huge and
-  centered, and only a frequency and a short instruction ever appear inside it.
+  centred, and only a frequency and a short instruction ever appear inside it.
 
 ## The flush program (src/features/sound/lib/sweep.ts)
 
-| Time    | Sound                                   | Orb                                     |
-| ------- | --------------------------------------- | --------------------------------------- |
-| 0–30 s  | Sine sweep 100 → 500 Hz, linear         | Water (or sand) evaporates; Hz climbs   |
-| 30–40 s | Pink noise, ignition: filter opens, swell | Exhaust flame, pink                   |
-| 40–50 s | Brown noise                             | Exhaust flame, brownish gold            |
-| 50–60 s | White noise                             | Exhaust flame, white-hot                |
+| Time    | Sound                                      | Orb                                         | Ticks    |
+| ------- | ------------------------------------------ | ------------------------------------------- | -------- |
+| 0–30 s  | Sine sweep 100 → 500 Hz, linear            | Water drains inward from the rim; Hz climbs | Droplets |
+| 30–40 s | Pink noise, ignition: filter opens, swell  | Exhaust flame, pink                         | Mist     |
+| 40–50 s | Brown noise                                | Exhaust flame, brownish gold                | Mist     |
+| 50–60 s | White noise                                | Exhaust flame, white-hot                    | Mist     |
+| end     | Elevator ding (struck bell, high C)        | Dry glass                                   | All lit  |
 
 The dial runs the program's last N seconds (1–60), so a half dial starts right where the
-noise begins. Everything is scheduled on the audio clock up front.
+noise begins. Sound is scheduled on the audio clock up front. Vibration follows the same
+clock: the gentlest you can feel for the first quarter, then building to full strength
+(and from a soft buzz to a crisp one) at the end, with one firm thump on the ding.
 
-## Screen
+## Screen and space
 
 ```
-            EXPEL MOISTURE          ← engraved, pearl-white plasma edges
+          EXPEL MOISTURE            ← a maker's mark: small, engraved, one fine plasma line
+                                       top of the screen: hardest to reach, nothing to tap
         ·  ·  ·  ·  ·  ·  ·  ·
-      ·   ╭──────────────╮   ·     ← 60-tick dial: one lit tick per second left
-     ·    │   🔊          │    ·      drag around it (idle) to set the run
-     ·    │   300 HZ      │    ·   ← the orb: water/sand → exhaust flame
-      ·   │ TAP TO EXPEL  │   ·       only the orb is a button; only it flexes
-        ·  ╰──────────────╯ ·
-          ◦ 2 FLUSHES COMPLETED
-          (◆)          (◇)          ← Moisture (Laguz rune) / Dust (earth sign) gems
-        MOISTURE       DUST          ← engraved, plasma in each gem's colour
+      ·   ╭──────────────╮   ·     ← the orb, as wide as the page allows, a little above
+     ·    │   🔊          │    ·      centre (the optical centre, where the eye lands)
+     ·    │   300 HZ      │    ·   ← the 60-tick dial: one lit tick per second left
+      ·   │ TAP TO EXPEL  │   ·       drag around it (idle) to set the run
+        ·  ╰──────────────╯ ·      ← lower half of the dial sits in the thumb's arc
+          💧 2 FLUSHES COMPLETED    ← a quiet reward, in the thumb zone
 
-     Volume to max, speaker facing down.  ← four italic parts, crossfading, 8.4 s each
+     Volume to max, speaker facing down.  ← four italic parts, 15 pt, crossfading
+                                             above the home bar, with room to breathe
 ```
+
+- The page is fixed: no scrolling, no rubber-band, no entrance bounce. Only the water
+  bubble flexes, and only when touched.
+- The orb shrinks to fit a short phone rather than letting the page scroll.
+- Spacing follows an 8-point rhythm. Nothing smaller than 11 pt; the tip is 15 pt.
+- Glows stay tight: at phone size a wide glow reads as blur, so text halos are 5 pt and the
+  title's plasma bloom is faint.
 
 ## Materials
 
 - **Rubber:** the page colour with fine grain, a lamp glow from above, a vignette.
 - **Engraving:** letters a shade darker than the rubber, shadowed inside their top edge,
-  lit along the lower lip, with plasma running along the cut edges. The title stamps in
-  with a rubber rebound on first view.
-- **Gems:** faceted stones in cut sockets. The chosen one presses down with a rubber give,
-  its rune glows and its colour bleeds onto the rubber; the other sits up, darkened.
-- **Orb:** a glass dome. Water is luminous with caustics and an iridescent sheen; sand is
-  grainy with faint strata. Taps send ripples; while the tone plays, rings push out from
-  the centre and mist (or dust) rises off the surface.
+  lit along the lower lip, with a fine pearl-white plasma line along the cut edges.
+- **Orb:** a glass dome of clear water: mostly the glass seen through it, tinted deeper
+  toward the centre, brighter where the glass curves away, tiny air bubbles rising, and
+  condensation beading on the glass the water leaves. As it drains its edge trembles
+  harder with the climbing tone. Dry glass means done.
+- **Ticks:** lit ticks are the water still in the speaker. They shed glinting droplets
+  while the tone sweeps (more as it climbs) and mist once the noise runs.
 
 ## Palette (tokens in src/global.css)
 
@@ -62,17 +71,17 @@ noise begins. Everything is scheduled on the audio clock up front.
 | Tide   | `#19C3E6` | `--accent`     |
 | Brine  | `#8AA0B1` | `--muted`      |
 
-Material colours that are not theme colours (sand, the three flame palettes) live, named,
-in the shaders that draw them.
+Colours that are materials rather than theme (the three flame palettes, the cool white of
+light in water) live, named, in the shaders that draw them.
 
 ## Type
 
-Avenir Next demi-bold, widely tracked, for engraved titles and labels. SF Mono, ultralight
-and tracked uppercase, for everything inside the orb and the counter. The tip is italic.
+Avenir Next demi-bold, widely tracked, for the engraved title. SF Mono, ultralight and
+tracked uppercase, for everything inside the orb and the counter. The tip is italic.
 
-## Motion
+## Motion and haptics
 
-Dial: `lively` (critically damped springs; one soft rubber rebound for presses). Ambient
-effects (water, plasma, tip) only run while the screen is on view, and slow down with
-Reduce Motion. Haptics: a picker click per dial second, a firmer bump at the ends, a
-selection tap on the orb, a success notification when a flush completes.
+`lively` dial: one soft rubber rebound when the orb is pressed. Ambient effects (water,
+plasma, droplets, tip) only run while the screen is on view and slow down with Reduce
+Motion. Haptics: a picker click per dial second, a firmer bump at the dial's ends, the
+flush vibration above, and one thump with the ding.

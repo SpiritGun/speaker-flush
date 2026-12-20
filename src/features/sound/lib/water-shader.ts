@@ -1,25 +1,24 @@
 import { Skia } from '@shopify/react-native-skia';
 
 /**
- * Luminous water in a glass dome for the sound disc. As the timer runs the water
- * evaporates: the level falls, mist and motes rise off the surface, and a dry glass
- * means the speaker is clear. Runs entirely on the GPU; the JS thread does nothing.
+ * Real water in a glass dome for the sound disc. As the timer runs the water drains out
+ * through the rim: it recedes from the whole edge inward, its edge trembling harder as the
+ * tone climbs, with mist and condensation on the glass it leaves. Dry glass means the
+ * speaker is clear. Runs entirely on the GPU; the JS thread does nothing.
  *
  * Uniforms (canvas pixels unless noted):
  *   uCenter, uRadius  the dome
  *   uTime             seconds, already speed-scaled by the caller (faster while playing)
  *   uEnergy           0 idle … 1 playing (eased)
- *   uLevel            1 full … 0 evaporated
+ *   uLevel            1 full … 0 drained
  *   uTide             the accent colour, rgba 0…1, so the water follows the theme
  *   uTap, uTapAge     where the last touch landed and how many seconds ago
  *   uFlame            0 … 1, the exhaust flame (the flush's noise stage)
  *   uFlameHue         0 pink ignition … 1 brownish gold … 2 white-hot
  *   uIgnite           seconds since the current flame colour lit
- *   uDust             0 water … 1 sand: what the orb is clearing (eased when switched)
  *
  * design: the water and glass take every hue from uTide. The flame is the one exception: its
  * three palettes ARE the pink, brown and white noise, so they live here, named, not in tokens.
- * The same goes for sand: it is the material, not a theme colour.
  */
 const SOURCE = `
 uniform float2 uCenter;
@@ -33,12 +32,9 @@ uniform float uTapAge;
 uniform float uFlame;
 uniform float uFlameHue;
 uniform float uIgnite;
-uniform float uDust;
 
-// Sand and its dust.
-const float3 SAND_LIGHT = float3(0.88, 0.74, 0.52);
-const float3 SAND_DEEP = float3(0.52, 0.38, 0.22);
-const float3 DUST_HAZE = float3(0.74, 0.60, 0.42);
+// Light seen in and on water: a clear, faintly cool white.
+const float3 WATER_LIGHT = float3(0.82, 0.94, 1.0);
 
 // Flame palettes, edge → body → core, one per noise colour.
 const float3 PINK_EDGE = float3(0.42, 0.04, 0.30);
@@ -116,53 +112,73 @@ half4 main(float2 xy) {
   float pulse = sin(r * 18.0 - uTime * 6.0) * uEnergy * (1.0 - r);
   lens += (d / rr) * pulse * 0.01;
 
-  // Water surface. Full sits just above the dome's top, empty just below its bottom.
-  float surface = mix(1.04, -1.08, uLevel);
-  float waterWave = 0.022 * sin(d.x * 5.0 + uTime * 2.4)
-                  + 0.012 * sin(d.x * 11.0 - uTime * 3.3)
-                  + uEnergy * 0.010 * sin(d.x * 28.0 + uTime * 16.0)
+  // Water edge: the water recedes from the whole rim inward, draining out into the ticks
+  // around it. Full sits just past the glass; empty has shrunk to nothing at the centre.
+  float edgeR = mix(-0.06, 1.06, uLevel);
+  float edgeAng = atan(d.y, d.x);
+  // The edge trembles harder as the sweep climbs: the more drained, the higher the tone.
+  float shake = uEnergy * (1.0 - uLevel);
+  float waterWave = (0.012 + 0.03 * shake) * sin(edgeAng * 6.0 + uTime * 2.3)
+                  + (0.008 + 0.02 * shake) * sin(edgeAng * 11.0 - uTime * 3.1)
+                  + shake * 0.012 * sin(edgeAng * 23.0 + uTime * 9.0)
                   + ripple * 0.03;
-  // Sand settles flatter and shivers in grains while the tone shakes it.
-  float sandWave = 0.008 * sin(d.x * 4.0 + uTime * 0.8)
-                 + uEnergy * 0.018 * (hash(float2(floor(d.x * 48.0), floor(uTime * 24.0))) - 0.5)
-                 + ripple * 0.012;
-  float wave = mix(waterWave, sandWave, uDust);
-  float sy = surface + wave;
+  float er = edgeR + waterWave;
   float aa = 2.0 / R;
-  float water = smoothstep(sy - aa, sy + aa, d.y);
-  float below = max(d.y - sy, 0.0);
+  float water = 1.0 - smoothstep(er - aa, er + aa, r);
+  // Depth: how far in from the water's edge, so the centre reads deepest.
+  float below = max(er - r, 0.0);
 
-  // Luminous water.
+  // The glass itself, as it looks dry: the tone the water is seen against.
+  float3 glassTone = tide * 0.14 + tide * 0.035 * (0.5 + 0.5 * sin(xy.y * 1.4));
+
+  // Water: clear, so mostly the glass seen through it, tinted deeper toward the bottom.
   float2 p = lens * 2.8;
   float c1 = web(p, uTime);
   float c2 = web(p * 1.7 + 3.1, uTime * 1.3 + 1.7);
   float caustic = c1 * 0.6 + c2 * 0.4 + c1 * c2 * 0.7;
 
-  float3 shallow = mix(tide, float3(1.0), 0.5);
-  float3 deep = tide * 0.72;
-  float3 wcol = mix(shallow, deep, clamp(below * 0.6, 0.0, 1.0));
-  wcol += float3(1.0) * caustic * (0.3 + 0.22 * uEnergy) * (1.0 - 0.35 * clamp(below, 0.0, 1.0));
-  wcol += glow * max(ripple, 0.0) * 0.2;
+  float depthT = clamp(below * 0.55, 0.0, 1.0);
+  float3 wcol = mix(glassTone * 1.3 + tide * 0.07, glassTone * 0.6 + tide * 0.3, depthT);
+  // Faint light patterns on the water, fading with depth.
+  wcol += WATER_LIGHT * caustic * (0.1 + 0.08 * uEnergy) * (1.0 - 0.5 * depthT);
+  // Fresnel: water brightens where the glass curves away from you.
+  wcol += tide * 0.2 * smoothstep(0.55, 1.0, r);
+  // Light catching the ripple's crests.
+  wcol += WATER_LIGHT * max(ripple, 0.0) * 0.12;
 
-  // Iridescent sheen, strongest toward the glass.
-  float3 iri = 0.5 + 0.5 * cos(6.2831 * (r * 0.9 + d.x * 0.25 + uTime * 0.04 + float3(0.0, 0.33, 0.67)));
-  wcol = mix(wcol, iri, 0.08 + 0.12 * smoothstep(0.55, 1.0, r));
-
-  // Sand: fine grains, faint strata, the odd grain catching the light.
-  float grain = hash(floor(xy * 0.7));
-  float coarse = hash(floor(xy * 0.3) + 3.0);
-  float strata = 0.5 + 0.5 * sin(below * 30.0 + sin(d.x * 3.0) * 1.2);
-  float3 scol = mix(SAND_LIGHT, SAND_DEEP, clamp(below * 0.75, 0.0, 1.0));
-  scol *= 0.84 + 0.12 * grain + 0.08 * coarse + 0.05 * strata;
-  scol += SAND_LIGHT * step(0.985, grain) * (0.35 + 0.45 * uEnergy);
-  wcol = mix(wcol, scol, uDust);
+  // Tiny air bubbles rising through the water, more while the tone shakes it.
+  float2 bp = float2(d.x * 22.0, d.y * 22.0 + uTime * 1.6);
+  float2 bid = floor(bp);
+  float2 bf = fract(bp) - 0.5 - (float2(hash(bid + 5.0), hash(bid + 7.0)) - 0.5) * 0.5;
+  float bl = length(bf);
+  float bubble = (hash(bid + 3.0) > 0.93 ? 1.0 : 0.0)
+               * (smoothstep(0.11, 0.08, bl) - smoothstep(0.07, 0.04, bl));
+  wcol += WATER_LIGHT * bubble * 0.35 * (0.35 + 0.65 * uEnergy);
 
   // Empty glass above the water, with fine instrument scanlines.
-  float3 gcol = tide * 0.14;
-  gcol += tide * 0.035 * (0.5 + 0.5 * sin(xy.y * 1.4));
+  float3 gcol = glassTone;
 
-  // Mist rising off the surface.
-  float h = max(sy - d.y, 0.0);
+  // Condensation: beads of moisture on the inside of the glass above the water. They
+  // fade as the orb dries, so dry glass is clear.
+  float2 cp = d * 13.0;
+  float2 cid = floor(cp);
+  float2 cj = (float2(hash(cid + 11.0), hash(cid + 23.0)) - 0.5) * 0.36;
+  float cr = 0.1 + 0.2 * hash(cid + 31.0);
+  float2 cf = fract(cp) - 0.5 - cj;
+  float cl = length(cf);
+  float has = hash(cid + 41.0) > 0.5 ? 1.0 : 0.0;
+  // A bead: a slightly darker lens, a glint at its top left, light gathered along its
+  // lower rim, as a real droplet on glass refracts the light above it.
+  float bead = has * (1.0 - smoothstep(cr - 0.03, cr, cl));
+  float glint = has * (1.0 - smoothstep(0.0, cr * 0.32, length(cf + cr * float2(0.38, 0.42))));
+  float beadRim = has * smoothstep(cr - 0.07, cr - 0.025, cl) * (1.0 - smoothstep(cr - 0.025, cr, cl))
+            * smoothstep(-0.2, 1.0, cf.y / max(cl, 0.0001));
+  float wet = clamp(uLevel * 2.5, 0.0, 1.0);
+  gcol = mix(gcol, gcol * 0.72 + tide * 0.05, bead * 0.7 * wet);
+  gcol += WATER_LIGHT * (glint * 0.55 + beadRim * 0.3) * wet;
+
+  // Mist rising off the water's edge.
+  float h = max(r - er, 0.0);
   float2 vp = float2(d.x * 3.0, d.y * 2.0 + uTime * 0.7);
   float n = sin(vp.x * 2.3 + sin(vp.y * 3.1) * 1.5) * sin(vp.y * 2.7 + sin(vp.x * 1.9 + uTime * 0.4) * 1.2);
   float mist = pow(n * 0.5 + 0.5, 3.0) * exp(-h * 2.6) * (0.3 + 0.7 * uEnergy);
@@ -175,17 +191,14 @@ half4 main(float2 xy) {
   float lit = hash(id) > 0.86 ? 1.0 : 0.0;
   float mote = lit * (1.0 - smoothstep(0.03, 0.12, length(f))) * exp(-h * 3.0) * uEnergy;
 
-  // Sand throws up more, warmer specks and a dust haze instead of mist.
-  float dustLit = hash(id + 9.0) > 0.72 ? 1.0 : 0.0;
-  float dustMote = dustLit * (1.0 - smoothstep(0.02, 0.09, length(f))) * exp(-h * 2.2) * uEnergy;
-  gcol += mix(glow * (mist * 0.55 + mote * 0.9), DUST_HAZE * (mist * 0.7) + SAND_LIGHT * dustMote, uDust);
+  gcol += glow * (mist * 0.55 + mote * 0.9);
 
   float3 col = mix(gcol, wcol, water);
 
-  // Glowing meniscus where water meets air (hidden when full or empty).
-  float men = exp(-abs(d.y - sy) * R / 5.0);
-  men *= smoothstep(-1.0, -0.94, sy) * (1.0 - smoothstep(0.94, 1.0, sy));
-  col += mix(glow * 0.85, SAND_LIGHT * 0.35, uDust) * men;
+  // A fine bright line where water meets air (hidden when full or gone).
+  float men = exp(-abs(r - er) * R / 5.0);
+  men *= smoothstep(0.02, 0.08, er) * (1.0 - smoothstep(0.94, 1.0, er));
+  col += WATER_LIGHT * 0.45 * men;
 
   // ── Exhaust: the dry dome becomes a jet nozzle seen from behind ───────
   if (uFlame > 0.001) {

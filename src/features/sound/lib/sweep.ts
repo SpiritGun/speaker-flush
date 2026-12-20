@@ -42,3 +42,24 @@ export function flushPhase(elapsedSeconds: number): FlushPhase {
   );
   return { kind: 'exhaust', noise: FLUSH_NOISES[index], index };
 }
+
+/** The flush's vibration: the gentlest you can still feel for the first quarter… */
+export const HAPTIC_FLOOR = 0.12;
+export const HAPTIC_QUIET_SHARE = 0.25;
+/** …then rising steadily to full strength at the end, from a soft buzz to a hard, crisp one. */
+const HAPTIC_SHARPNESS_FROM = 0.2;
+const HAPTIC_SHARPNESS_TO = 0.8;
+
+/**
+ * Vibration strength (amplitude, 0–1) and sharpness (0–1) at `programSeconds` into the
+ * program. Like everything else it follows the program's clock, so a dial-shortened run
+ * starts as strong as that point of the minute.
+ */
+export function flushHapticAt(programSeconds: number): { amplitude: number; sharpness: number } {
+  const p = Math.min(1, Math.max(0, programSeconds / FLUSH_TOTAL_SECONDS));
+  const rise = p <= HAPTIC_QUIET_SHARE ? 0 : (p - HAPTIC_QUIET_SHARE) / (1 - HAPTIC_QUIET_SHARE);
+  return {
+    amplitude: HAPTIC_FLOOR + (1 - HAPTIC_FLOOR) * rise,
+    sharpness: HAPTIC_SHARPNESS_FROM + (HAPTIC_SHARPNESS_TO - HAPTIC_SHARPNESS_FROM) * rise,
+  };
+}

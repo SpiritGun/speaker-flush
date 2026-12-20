@@ -5,7 +5,7 @@ const gains = [];
 const listeners = new Map();
 const activation = mock(async () => {});
 const observe = mock(() => {});
-const notificationSuccess = mock(() => {});
+const impactHeavy = mock(() => {});
 const rating = mock(() => {});
 const storage = new Map();
 
@@ -36,6 +36,13 @@ function source(kind) {
   return node;
 }
 
+// The native engine, as react-native-audio-api runs it on iOS: switching the session off
+// pauses it, and only a context resume() starts it again. The context's own state does not
+// change when that happens; that mismatch is what silenced every flush after the first.
+const nativeEngine = { live: true };
+/** The order audio calls reach the native side in. */
+const audioLog = [];
+
 mock.module('react-native-audio-api', () => ({
   AudioContext: class {
     state = 'running';
@@ -55,11 +62,16 @@ mock.module('react-native-audio-api', () => ({
       return filter;
     }
     createBuffer() { return { copyToChannel() {} }; }
-    async resume() { this.state = 'running'; }
+    async resume() { this.state = 'running'; nativeEngine.live = true; audioLog.push('resume'); }
+    async suspend() { this.state = 'suspended'; audioLog.push('suspend'); }
   },
   AudioManager: {
     setSystemOptions() {},
-    setAudioSessionActivity: activation,
+    setAudioSessionActivity: async (on) => {
+      if (!on) nativeEngine.live = false;
+      audioLog.push(on ? 'session on' : 'session off');
+      return activation(on);
+    },
     observeAudioInterruptions: observe,
     addSystemEventListener(name, handler) {
       listeners.set(name, handler);
@@ -67,7 +79,7 @@ mock.module('react-native-audio-api', () => ({
     },
   },
 }));
-mock.module('react-native-pulsar', () => ({ Presets: { System: { notificationSuccess } } }));
+mock.module('react-native-pulsar', () => ({ Presets: { System: { impactHeavy } } }));
 mock.module('expo-store-review', () => ({ hasAction: async () => false }));
 mock.module('@/features/sound/lib/rating-prompt', () => ({ maybeAskForRating: rating }));
 mock.module('react-native-mmkv', () => ({ createMMKV: () => ({
@@ -96,12 +108,12 @@ beforeEach(async () => {
   activation.mockClear();
   activation.mockImplementation(async () => {});
   observe.mockClear();
-  notificationSuccess.mockClear();
+  impactHeavy.mockClear();
   rating.mockClear();
   now = 1_000_000;
   clock = spyOn(Date, 'now').mockImplementation(() => now);
   useSoundStore.setState({
-    flushSeconds: 15, material: 'moisture',
+    flushSeconds: 15,
     flushCount: 0, lastFlushAt: null, clearedAt: null, errorMessage: null,
   });
 });
@@ -132,8 +144,8 @@ describe('sound lifecycle', () => {
     activation.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
     state().startEject();
     await settle();
-    // Switching material restarts the flush as a new session.
-    state().setMaterial('dust');
+    // Starting again while one runs makes a new session.
+    state().startEject();
     reject(new Error('old request failed'));
     await settle();
     expect(state().mode).toBe('eject');
@@ -147,7 +159,7 @@ describe('sound lifecycle', () => {
     await settle();
     const original = [...nodes];
     now += 5_000;
-    state().setMaterial('dust');
+    state().startEject();
     await settle();
     // The old envelope holds wherever it was, then fades; its sources stop after the fade.
     expect(gains[0].gain.cancelAndHoldAtTime).toHaveBeenCalled();
@@ -169,7 +181,7 @@ describe('sound lifecycle', () => {
     ended();
     expect(state().mode).toBe('idle');
     expect(state().flushCount).toBe(1);
-    expect(notificationSuccess).toHaveBeenCalledTimes(1);
+    expect(impactHeavy).toHaveBeenCalledTimes(1);
   });
 
   test('early native ending does not claim a successful flush', async () => {
@@ -258,29 +270,67 @@ describe('flush program', () => {
     expect(filters[0].frequency.exponentialRampToValueAtTime).not.toHaveBeenCalled();
   });
 
-  test('switching moisture and dust mid-flush restarts it from the dial, uncounted', async () => {
-    useSoundStore.setState({ flushSeconds: 60 });
+  test('a completed flush rings the ding, and holds the session open while it rings', async () => {
     state().startEject();
     await settle();
-    const first = nodes.length;
-    now += 20_000;
-    state().setMaterial('dust');
+    const before = nodes.length;
+    activation.mockClear();
+    now = state().stopAt;
+    endNode().onended();
     await settle();
-    expect(state().material).toBe('dust');
-    expect(state().mode).toBe('eject');
-    expect(state().stopAt).toBe(now + 60_000);
-    expect(nodes.length).toBeGreaterThan(first);
-    // The old run's end must not count as a flush.
-    nodes[first - 1].onended?.();
-    expect(state().flushCount).toBe(0);
+    expect(state().flushCount).toBe(1);
+    // One more source: the ding, started at once.
+    expect(nodes).toHaveLength(before + 1);
+    const ding = nodes.at(-1);
+    expect(ding.start).toHaveBeenCalledWith(10);
+    // The session is not released yet: it waits for the ding to die away.
+    expect(activation).not.toHaveBeenCalledWith(false);
+    // Stopping at once (as an interruption does) silences it.
+    state().stop(true);
+    await settle();
+    expect(ding.stop).toHaveBeenCalled();
+    expect(activation).toHaveBeenCalledWith(false);
   });
 
-  test('choosing the same material, or one while idle, does not start anything', async () => {
-    state().setMaterial('moisture');
-    state().setMaterial('dust');
+  test('an early ending rings no ding and releases the session at once', async () => {
+    state().startEject();
     await settle();
-    expect(state().mode).toBe('idle');
-    expect(nodes).toHaveLength(0);
+    const before = nodes.length;
+    activation.mockClear();
+    endNode().onended();
+    await settle();
+    expect(nodes).toHaveLength(before);
+    expect(activation).toHaveBeenCalledWith(false);
+  });
+
+  test('a second flush after a completed one still plays (the engine is restarted)', async () => {
+    state().startEject();
+    await settle();
+    now = state().stopAt;
+    endNode().onended();
+    // Let the ding ring out and the session be released, as after a real flush.
+    state().stop(true);
+    await settle();
+    expect(nativeEngine.live).toBe(false);
+
+    now += 30_000;
+    state().startEject();
+    await settle();
+    expect(state().mode).toBe('eject');
+    // The context was suspended before the session went, so this start resumed it and the
+    // native engine is running again: the second flush is audible.
+    expect(nativeEngine.live).toBe(true);
+  });
+
+  test('audio stops before the session is released, and restarts after it returns', async () => {
+    state().startEject();
+    await settle();
+    audioLog.length = 0;
+    state().stop(true);
+    await settle();
+    state().startEject();
+    await settle();
+    expect(audioLog).toEqual(['suspend', 'session off', 'session on', 'resume']);
   });
 
   test('the dial is clamped to whole seconds between 1 and 60', () => {
@@ -290,5 +340,18 @@ describe('flush program', () => {
     expect(state().flushSeconds).toBe(60);
     state().setFlushSeconds(33.4);
     expect(state().flushSeconds).toBe(33);
+  });
+});
+
+describe('flush vibration', () => {
+  test('stays at its gentlest for the first quarter, then builds to full strength', async () => {
+    const { flushHapticAt, HAPTIC_FLOOR } = await import('../src/features/sound/lib/sweep');
+    expect(flushHapticAt(0).amplitude).toBeCloseTo(HAPTIC_FLOOR);
+    expect(flushHapticAt(15).amplitude).toBeCloseTo(HAPTIC_FLOOR);
+    expect(flushHapticAt(37.5).amplitude).toBeCloseTo(HAPTIC_FLOOR + (1 - HAPTIC_FLOOR) / 2);
+    expect(flushHapticAt(60).amplitude).toBeCloseTo(1);
+    expect(flushHapticAt(90).amplitude).toBeCloseTo(1);
+    // It gets crisper as it gets stronger.
+    expect(flushHapticAt(60).sharpness).toBeGreaterThan(flushHapticAt(10).sharpness);
   });
 });

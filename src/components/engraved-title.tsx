@@ -1,20 +1,17 @@
 import { BlurMask, Canvas, Glyphs, Group, Path, Shader, Shadow, Skia, matchFont } from '@shopify/react-native-skia';
-import { useFocusEffect } from 'expo-router';
 import { useThemeColor } from 'heroui-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Platform, View } from 'react-native';
-import { useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { springs, timing } from '@/lib/motion';
+import { timing } from '@/lib/motion';
 import { useFocusedClock } from '@/lib/use-focused-clock';
 
 /** Wide tracking, like a mark stamped on a luxury product. */
 const SIZES = {
-  title: { fontSize: 20, tracking: 6, height: 44, line: 0.8, glow: 2.6 },
+  title: { fontSize: 20, tracking: 6, height: 44, line: 0.8, glow: 1.6 },
   label: { fontSize: 10, tracking: 3.5, height: 20, line: 0.6, glow: 1.8 },
 } as const;
-/** How much bigger the letters start before the stamp presses them in. */
-const STAMP_LIFT = 0.06;
 /** A switched-off label keeps only a whisper of its plasma; sand, being darker, keeps a bit more. */
 const DIM_PLASMA = { angelic: 0.22, water: 0.22, sand: 0.4 } as const;
 
@@ -72,7 +69,7 @@ const PLASMA_KINDS = { angelic: 0, water: 1, sand: 2 } as const;
 interface EngravedTitleProps {
   /** Shown in capitals. */
   text: string;
-  /** A screen title (stamps in on first focus) or a small etched label. */
+  /** A screen title or a small etched label. */
   size?: keyof typeof SIZES;
   /** A label for a control that is switched off reads fainter, and its plasma nearly sleeps. */
   dim?: boolean;
@@ -83,8 +80,7 @@ interface EngravedTitleProps {
 /**
  * Text pressed into the rubber backdrop: letters a shade darker than the page, shadowed
  * inside along their top edge, with a lit lip along the bottom, and plasma running along
- * their cut edges. A title stamps in with a soft rubber rebound the first time its screen
- * is focused.
+ * their cut edges. It is simply there: solid, no entrance animation.
  */
 export function EngravedTitle({ text, size = 'title', dim = false, plasma = 'angelic' }: EngravedTitleProps) {
   const { fontSize, tracking, height, line, glow } = SIZES[size];
@@ -93,18 +89,9 @@ export function EngravedTitle({ text, size = 'title', dim = false, plasma = 'ang
   const background = useThemeColor('background');
   const accent = useThemeColor('accent');
   const [width, setWidth] = useState(0);
-  const stamped = useRef(false);
-  const press = useSharedValue(isTitle ? 0 : 1);
   const power = useSharedValue(dim ? DIM_PLASMA[plasma] : 1);
   const time = useFocusedClock();
 
-  useFocusEffect(
-    useCallback(() => {
-      if (stamped.current || !isTitle) return;
-      stamped.current = true;
-      press.set(withSpring(1, springs.rubber));
-    }, [press, isTitle]),
-  );
 
   useEffect(() => {
     power.set(withTiming(dim ? DIM_PLASMA[plasma] : 1, dim ? timing.exit : timing.enter));
@@ -148,13 +135,9 @@ export function EngravedTitle({ text, size = 'title', dim = false, plasma = 'ang
     uTime: time.get(),
     uKind: PLASMA_KINDS[plasma],
     uTint: tint,
-    uPower: power.get() * press.get(),
+    uPower: power.get(),
   }));
 
-  const depth = useDerivedValue(() => 2 * press.get());
-  const blur = useDerivedValue(() => 1 + 1.5 * press.get());
-  const stampTransform = useDerivedValue(() => [{ scale: 1 + STAMP_LIFT * (1 - press.get()) }]);
-  const origin = { x: width / 2, y: height / 2 };
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -167,15 +150,16 @@ export function EngravedTitle({ text, size = 'title', dim = false, plasma = 'ang
       accessibilityLabel={text}>
       {width > 0 ? (
         <Canvas style={{ width, height }} pointerEvents="none">
-          <Group transform={stampTransform} origin={origin} opacity={press}>
+          <Group>
             <Glyphs font={font} glyphs={glyphs} color={tones.lip} transform={[{ translateY: 1 }]} />
             <Glyphs font={font} glyphs={glyphs} color={tones.fill}>
-              <Shadow dx={0} dy={depth} blur={blur} color={tones.inner} inner />
+              <Shadow dx={0} dy={2} blur={2.5} color={tones.inner} inner />
             </Glyphs>
             {/* Plasma along the cut edges: a soft bloom, then the fine bright line. */}
-            <Path path={outline} style="stroke" strokeWidth={glow} opacity={plasma === 'angelic' ? 0.85 : 0.55}>
+            {/* The bloom stays faint: at phone size a heavy glow reads as blur. */}
+            <Path path={outline} style="stroke" strokeWidth={glow} opacity={0.3}>
               <Shader source={plasmaShader} uniforms={uniforms} />
-              <BlurMask blur={glow * 1.4} style="normal" />
+              <BlurMask blur={glow} style="normal" />
             </Path>
             <Path path={outline} style="stroke" strokeWidth={line}>
               <Shader source={plasmaShader} uniforms={uniforms} />
