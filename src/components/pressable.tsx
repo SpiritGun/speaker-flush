@@ -13,12 +13,12 @@ type PressableProps = ComponentProps<typeof PressableFeedback>;
 
 /**
  * The standard pressable surface — HeroUI's PressableFeedback (built-in scale animation)
- * PLUS a selection haptic on every press. Use this for ANY tappable thing that isn't a
- * <ListRow>, a HeroUI <Button>, or the native <Segmented> — a pressable card, a custom
- * chip, an icon button. Never a bare React Native Pressable (no animation, no haptic).
+ * PLUS a selection haptic on every press. Use it for any tappable thing (the gems use it,
+ * with their own rubber press in place of the built-in scale). Never a bare React Native
+ * Pressable (no animation, no haptic).
  *
- * For a HeroUI <Button>, call pressHaptic() at the start of its onPress; for <ListRow> the
- * haptic is built in.
+ * Anything tapped through another route (a gesture, a HeroUI <Button>) calls pressHaptic()
+ * itself.
  */
 export function Pressable({ onPress, ...rest }: PressableProps) {
   return (

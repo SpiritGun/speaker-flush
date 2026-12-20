@@ -3,19 +3,68 @@ import {
   AudioManager,
   type AudioBuffer,
   type AudioBufferSourceNode,
+  type AudioNode,
   type GainNode,
   type OscillatorNode,
 } from 'react-native-audio-api';
 
+import {
+  FLUSH_NOISE_SECONDS,
+  FLUSH_NOISES,
+  FLUSH_SWEEP_SECONDS,
+  FLUSH_TOTAL_SECONDS,
+  SWEEP_TO_HZ,
+  sweepHzAt,
+} from '@/features/sound/lib/sweep';
 import type { NoiseColor } from '@/features/sound/types/sound';
 
 const FADE_SECONDS = 0.06;
 const NOISE_LOOP_SECONDS = 8;
+/** Overlap between the flush's stages, so one hands over to the next without a gap. */
+const CROSSFADE_SECONDS = 0.5;
+/** Ignition: the exhaust's filter opens from a muffled thump to full roar. */
+const IGNITION_SECONDS = 1.6;
+const IGNITION_FROM_HZ = 250;
+const IGNITION_TO_HZ = 16000;
+/** The ignition swells a little past full before settling. */
+const IGNITION_SURGE = 1.25;
 
 let context: AudioContext | null = null;
-let gain: GainNode | null = null;
-let source: OscillatorNode | AudioBufferSourceNode | null = null;
-let oscillator: OscillatorNode | null = null;
+type Source = OscillatorNode | AudioBufferSourceNode;
+
+/**
+ * One sound the user hears as a whole: a tone, a noise, or the whole flush program. Every
+ * source in it plays through one envelope and one volume gain. `node` is the source that
+ * ends last; its end is the voice's end.
+ */
+interface Voice {
+  node: Source;
+  /** Every source in the voice, `node` included. */
+  sources: Source[];
+  /** Gains and filters between the sources and the envelope. */
+  chain: AudioNode[];
+  envelope: GainNode;
+  volume: GainNode;
+}
+
+/** What a voice's builder made: its sources, already connected to `input` and started. */
+interface Built {
+  node: Source;
+  sources: Source[];
+  chain: AudioNode[];
+}
+
+let active: Voice | null = null;
+const voices = new Set<Voice>();
+let generation = 0;
+let observing = false;
+let sessionQueue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(operation: () => Promise<T>): Promise<T> {
+  const result = sessionQueue.then(operation);
+  sessionQueue = result.catch(() => undefined);
+  return result;
+}
 const noiseBuffers = new Map<NoiseColor, AudioBuffer>();
 
 function getContext(): AudioContext {
@@ -77,92 +126,255 @@ function makeNoise(ctx: AudioContext, color: NoiseColor): AudioBuffer {
   return buffer;
 }
 
-function teardown(fadeOut: boolean) {
-  const ctx = context;
-  const oldSource = source;
-  const oldGain = gain;
-  source = null;
-  gain = null;
-  oscillator = null;
-  if (!ctx || !oldSource || !oldGain) return;
-  const now = ctx.currentTime;
-  if (fadeOut) {
-    oldGain.gain.cancelScheduledValues(now);
-    oldGain.gain.setValueAtTime(oldGain.gain.value, now);
-    oldGain.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
+function disconnectVoice(voice: Voice) {
+  if (!voices.delete(voice)) return;
+  voice.node.onended = null;
+  for (const source of voice.sources) source.disconnect();
+  for (const node of voice.chain) node.disconnect();
+  voice.envelope.disconnect();
+  voice.volume.disconnect();
+}
+
+function retire(voice: Voice, immediate: boolean) {
+  const now = context!.currentTime;
+  if (!immediate) {
+    // Hold the actual envelope value, including an in-progress fade.
+    voice.envelope.gain.cancelAndHoldAtTime(now);
+    voice.envelope.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
   }
-  try {
-    oldSource.stop(now + (fadeOut ? FADE_SECONDS + 0.02 : 0));
-  } catch {
-    // Already stopped by its scheduled end.
+  for (const source of voice.sources) {
+    try {
+      source.stop(now + (immediate ? 0 : FADE_SECONDS + 0.01));
+    } catch {
+      // A previously scheduled stop may already have ended this source.
+    }
   }
+  if (immediate) disconnectVoice(voice);
 }
 
 interface PlayOptions {
   volume: number;
-  /** Seconds until the sound stops itself, or null to play until stopped. */
-  duration: number | null;
+  /** Wall-clock deadline, shared with the UI. Null means continuous playback. */
+  stopAt: number | null;
+  onEnded: () => void;
 }
 
-async function begin(makeSource: (ctx: AudioContext) => OscillatorNode | AudioBufferSourceNode, options: PlayOptions) {
-  teardown(true);
-  const ctx = getContext();
-  await AudioManager.setAudioSessionActivity(true);
-  if (ctx.state !== 'running') await ctx.resume();
+/**
+ * Starts a voice. `build` creates its sources at audio time `now`, connects them to
+ * `input`, and starts them; `remaining` is how many seconds the voice has until its
+ * deadline (null when it has none).
+ */
+function begin(
+  build: (ctx: AudioContext, input: GainNode, now: number, remaining: number | null) => Built,
+  options: PlayOptions,
+): Promise<boolean> {
+  const request = ++generation;
+  return enqueue(async () => {
+    if (request !== generation) return false;
+    const ctx = getContext();
+    if (!observing) {
+      AudioManager.observeAudioInterruptions(true);
+      observing = true;
+    }
+    await AudioManager.setAudioSessionActivity(true);
+    if (request !== generation) return false;
+    if (ctx.state !== 'running') await ctx.resume();
+    if (request !== generation) return false;
 
-  const node = makeSource(ctx);
-  const g = ctx.createGain();
-  const now = ctx.currentTime;
-  g.gain.setValueAtTime(0, now);
-  g.gain.linearRampToValueAtTime(options.volume, now + FADE_SECONDS);
-  node.connect(g);
-  g.connect(ctx.destination);
-  node.start(now);
+    const envelope = ctx.createGain();
+    const volume = ctx.createGain();
+    const now = ctx.currentTime;
+    const remaining = options.stopAt === null ? null : (options.stopAt - Date.now()) / 1000;
+    if (remaining !== null && remaining <= 0) return false;
 
-  if (options.duration !== null) {
-    const end = now + options.duration;
-    g.gain.setValueAtTime(options.volume, end - FADE_SECONDS);
-    g.gain.linearRampToValueAtTime(0, end);
-    node.stop(end + 0.02);
-  }
-  source = node;
-  gain = g;
+    const fadeIn = Math.min(FADE_SECONDS, remaining === null ? FADE_SECONDS : remaining / 2);
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(1, now + fadeIn);
+    volume.gain.setValueAtTime(options.volume, now);
+    envelope.connect(volume);
+    volume.connect(ctx.destination);
+
+    let built: Built;
+    try {
+      built = build(ctx, envelope, now, remaining);
+    } catch (error) {
+      envelope.disconnect();
+      volume.disconnect();
+      throw error;
+    }
+    const { node } = built;
+    const voice: Voice = { ...built, envelope, volume };
+    voices.add(voice);
+    node.onended = () => {
+      const wasActive = active === voice;
+      if (wasActive) active = null;
+      disconnectVoice(voice);
+      if (wasActive && request === generation) options.onEnded();
+    };
+    try {
+      if (remaining !== null) {
+        const end = now + remaining;
+        envelope.gain.setValueAtTime(1, end - fadeIn);
+        envelope.gain.linearRampToValueAtTime(0, end);
+        node.stop(end);
+      }
+    } catch (error) {
+      retire(voice, true);
+      throw error;
+    }
+    // The outgoing voice fades while its replacement fades in.
+    if (active) retire(active, false);
+    active = voice;
+    return true;
+  });
 }
 
-export async function playTone(frequency: number, options: PlayOptions) {
-  await begin((ctx) => {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = frequency;
-    oscillator = osc;
-    return osc;
+/**
+ * The flush program (see lib/sweep.ts), as one voice: a 100→500 Hz sweep, then the
+ * exhaust, pink, brown and white noise in turn. The exhaust ignites: its filter opens from
+ * a muffled thump to full roar while it surges slightly past full level. Everything is
+ * scheduled on the audio clock up front, so it stays in time with the screen locked.
+ *
+ * The program always ends at `options.stopAt`. A run shorter than the full minute (the
+ * dial) plays the program's last part: stages that have already passed are skipped, and
+ * one under way picks up mid-stage.
+ */
+export function playFlush(options: PlayOptions & { stopAt: number }) {
+  return begin((ctx, input, now, remaining) => {
+    const half = CROSSFADE_SECONDS / 2;
+    const offset = Math.max(0, FLUSH_TOTAL_SECONDS - (remaining ?? FLUSH_TOTAL_SECONDS));
+    /** Audio-clock time of a moment in the program, never earlier than now. */
+    const at = (programSeconds: number) => Math.max(now, now + programSeconds - offset);
+    const sources: Source[] = [];
+    const chain: AudioNode[] = [];
+    // Nothing starts until the whole graph is built, so a failure part-way leaves no
+    // orphaned source playing.
+    const starts: Array<() => void> = [];
+
+    if (offset < FLUSH_SWEEP_SECONDS) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(sweepHzAt(offset), now);
+      osc.frequency.linearRampToValueAtTime(SWEEP_TO_HZ, at(FLUSH_SWEEP_SECONDS));
+      const sweepGain = ctx.createGain();
+      sweepGain.gain.setValueAtTime(1, now);
+      sweepGain.gain.setValueAtTime(1, at(FLUSH_SWEEP_SECONDS - half));
+      sweepGain.gain.linearRampToValueAtTime(0, at(FLUSH_SWEEP_SECONDS + half));
+      osc.connect(sweepGain);
+      sweepGain.connect(input);
+      starts.push(() => {
+        osc.start(now);
+        osc.stop(at(FLUSH_SWEEP_SECONDS + half));
+      });
+      sources.push(osc);
+      chain.push(sweepGain);
+    }
+
+    // The exhaust runs through one filter, so the ignition opens it once. Starting after
+    // the ignition has passed, it is simply open.
+    const exhaust = ctx.createBiquadFilter();
+    exhaust.type = 'lowpass';
+    const ignites = offset < FLUSH_SWEEP_SECONDS;
+    exhaust.frequency.setValueAtTime(ignites ? IGNITION_FROM_HZ : IGNITION_TO_HZ, now);
+    if (ignites) {
+      exhaust.frequency.setValueAtTime(IGNITION_FROM_HZ, at(FLUSH_SWEEP_SECONDS - half));
+      exhaust.frequency.exponentialRampToValueAtTime(IGNITION_TO_HZ, at(FLUSH_SWEEP_SECONDS + IGNITION_SECONDS));
+    }
+    exhaust.connect(input);
+    chain.push(exhaust);
+
+    FLUSH_NOISES.forEach((color, i) => {
+      const start = FLUSH_SWEEP_SECONDS + i * FLUSH_NOISE_SECONDS;
+      const end = start + FLUSH_NOISE_SECONDS;
+      const last = i === FLUSH_NOISES.length - 1;
+      if (offset >= end) return;
+      const underway = offset > start - half;
+      const node = ctx.createBufferSource();
+      node.buffer = makeNoise(ctx, color);
+      node.loop = true;
+      const g = ctx.createGain();
+      if (underway) {
+        g.gain.setValueAtTime(1, now);
+      } else {
+        g.gain.setValueAtTime(0, at(start - half));
+        if (i === 0) {
+          g.gain.linearRampToValueAtTime(IGNITION_SURGE, at(start + IGNITION_SECONDS * 0.6));
+          g.gain.linearRampToValueAtTime(1, at(start + IGNITION_SECONDS));
+        } else {
+          g.gain.linearRampToValueAtTime(1, at(start + half));
+        }
+      }
+      if (!last) {
+        g.gain.setValueAtTime(1, at(end - half));
+        g.gain.linearRampToValueAtTime(0, at(end + half));
+      }
+      node.connect(g);
+      g.connect(exhaust);
+      starts.push(() => {
+        node.start(underway ? now : at(start - half));
+        // The last noise runs to the deadline; begin() schedules its stop there.
+        if (!last) node.stop(at(end + half));
+      });
+      sources.push(node);
+      chain.push(g);
+    });
+
+    try {
+      for (const start of starts) start();
+    } catch (error) {
+      for (const source of sources) {
+        try {
+          source.stop();
+        } catch {
+          // Never started.
+        }
+        source.disconnect();
+      }
+      for (const node of chain) node.disconnect();
+      throw error;
+    }
+    // The white noise always ends last: its end is the program's end.
+    const node = sources[sources.length - 1];
+    return { node, sources, chain };
   }, options);
 }
 
-export async function playNoise(color: NoiseColor, options: PlayOptions) {
-  await begin((ctx) => {
-    const node = ctx.createBufferSource();
-    node.buffer = makeNoise(ctx, color);
-    node.loop = true;
-    return node;
-  }, options);
+export function stopSound(immediate = false) {
+  const request = ++generation;
+  active = null;
+  for (const voice of voices) retire(voice, immediate);
+
+  const deactivate = () => {
+    void enqueue(async () => {
+      if (request !== generation) return;
+      // No fading source should survive deactivation of the audio session.
+      for (const voice of voices) retire(voice, true);
+      try {
+        await AudioManager.setAudioSessionActivity(false);
+      } finally {
+        if (observing) {
+          AudioManager.observeAudioInterruptions(false);
+          observing = false;
+        }
+      }
+    }).catch(() => undefined);
+  };
+  if (immediate || voices.size === 0) deactivate();
+  else setTimeout(deactivate, (FADE_SECONDS + 0.04) * 1000);
 }
 
-export function setToneFrequency(frequency: number) {
-  if (!oscillator || !context) return;
-  oscillator.frequency.setTargetAtTime(frequency, context.currentTime, 0.02);
-}
-
-export function setVolume(volume: number) {
-  if (!gain || !context) return;
-  gain.gain.cancelScheduledValues(context.currentTime);
-  gain.gain.setTargetAtTime(volume, context.currentTime, 0.03);
-}
-
-export function stopSound() {
-  teardown(true);
-  setTimeout(() => {
-    if (source) return;
-    AudioManager.setAudioSessionActivity(false).catch(() => undefined);
-  }, 200);
+/** Never auto-resume a tone after a call or a disconnected output device. */
+export function observePlaybackInterruptions(onInterrupted: () => void): () => void {
+  const interruption = AudioManager.addSystemEventListener('interruption', (event) => {
+    if (event.type === 'began') onInterrupted();
+  });
+  const route = AudioManager.addSystemEventListener('routeChange', (event) => {
+    if (event.reason === 'OldDeviceUnavailable' || event.reason === 'NoSuitableRouteForCategory') {
+      onInterrupted();
+    }
+  });
+  return () => {
+    interruption.remove();
+    route.remove();
+  };
 }
