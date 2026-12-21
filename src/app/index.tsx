@@ -3,9 +3,9 @@ import { useThemeColor } from 'heroui-native';
 import { useState } from 'react';
 import { type LayoutChangeEvent, Text, View } from 'react-native';
 
-import { EngravedTitle } from '@/components/engraved-title';
 import { RubberBackdrop } from '@/components/rubber-backdrop';
 import { Fonts } from '@/constants/theme';
+import { ExpelTitle } from '@/features/sound/components/expel-title';
 import { RotatingTip } from '@/features/sound/components/rotating-tip';
 import { SoundDisc } from '@/features/sound/components/sound-disc';
 import { useCountdown, useFlushPhase, useRecently } from '@/features/sound/hooks/use-countdown';
@@ -100,7 +100,7 @@ export default function ExpelMoistureScreen() {
     <View className="flex-1 bg-background">
       <RubberBackdrop />
       <View className="flex-1 px-5 pt-safe-offset-4 pb-safe-offset-6">
-        <EngravedTitle text="Expel Moisture" />
+        <ExpelTitle />
 
         <View
           onLayout={onStageLayout}

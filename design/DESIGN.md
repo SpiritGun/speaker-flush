@@ -29,7 +29,9 @@ clock: the gentlest you can feel for the first quarter, then building to full st
 ## Screen and space
 
 ```
-          EXPEL MOISTURE            ← a maker's mark: small, engraved, one fine plasma line
+          EXPEL MOISTURE            ← Tektur 28 pt, cut into the rubber; both E's of EXPEL
+                                       breathe air, water runs through MOISTURE and sprays
+                                       out of its last E
                                        top of the screen: hardest to reach, nothing to tap
         ·  ·  ·  ·  ·  ·  ·  ·
       ·   ╭──────────────╮   ·     ← the orb, as wide as the page allows, a little above
@@ -48,13 +50,16 @@ clock: the gentlest you can feel for the first quarter, then building to full st
 - The orb shrinks to fit a short phone rather than letting the page scroll.
 - Spacing follows an 8-point rhythm. Nothing smaller than 11 pt; the tip is 15 pt.
 - Glows stay tight: at phone size a wide glow reads as blur, so text halos are 5 pt and the
-  title's plasma bloom is faint.
+  title has no glow at all, only a matte etch with a lit lip strong enough to read.
 
 ## Materials
 
 - **Rubber:** the page colour with fine grain, a lamp glow from above, a vignette.
-- **Engraving:** letters a shade darker than the rubber, shadowed inside their top edge,
-  lit along the lower lip, with a fine pearl-white plasma line along the cut edges.
+- **Engraving:** letters a shade darker than the rubber, shadowed inside their top wall,
+  cool light on the lower wall, a lit lip below. Matte, no gloss.
+- **The title breathes:** fine wisps curl up off the tips of both E's bars in EXPEL, in
+  soft breaths; a band of water runs through MOISTURE and bursts from its last E's bars
+  as a fine spray. The bars are found from the glyph outline, not hard-coded.
 - **Orb:** a glass dome of clear water: mostly the glass seen through it, tinted deeper
   toward the centre, brighter where the glass curves away, tiny air bubbles rising, and
   condensation beading on the glass the water leaves. As it drains its edge trembles
@@ -76,8 +81,9 @@ light in water) live, named, in the shaders that draw them.
 
 ## Type
 
-Avenir Next demi-bold, widely tracked, for the engraved title. SF Mono, ultralight and
-tracked uppercase, for everything inside the orb and the counter. The tip is italic.
+Tektur SemiBold (bundled, SIL OFL, licence beside it in assets/fonts) for the engraved
+title: machined capitals, sized to match the orb's numbers. SF Mono, ultralight and tracked
+uppercase, for everything inside the orb and the counter. The tip is italic.
 
 ## Motion and haptics
 
