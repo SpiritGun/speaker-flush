@@ -1,6 +1,7 @@
 # Speaker Flush — design
 
-One screen, dark only, built to feel like a luxury object: a glass orb of water set into
+One screen in two looks, Alpine (white) and Navy, built to feel like a luxury object: a
+glass orb of water seated in a navy puck and a thick white rubber collar, set into
 soft-touch rubber, an instrument dial around it, and nothing else asking for attention.
 
 ## Ground
@@ -39,11 +40,17 @@ clock: the gentlest you can feel for the first quarter, then building to full st
      ·    │   300 HZ      │    ·   ← the 60-tick dial: one lit tick per second left
       ·   │ TAP TO EXPEL  │   ·       drag around it (idle) to set the run
         ·  ╰──────────────╯ ·      ← lower half of the dial sits in the thumb's arc
-          💧 2 FLUSHES COMPLETED    ← a quiet reward, in the thumb zone
-
-     Volume to max, speaker facing down.  ← four italic parts, 15 pt, crossfading
-                                             above the home bar, with room to breathe
+          💧 2 FLUSHES COMPLETED    ← a quiet reward, clear of the collar's shadow
+     Volume to max, speaker facing down.  ← four leaning parts, 15 pt, crossfading,
+                                             grouped with the counter and the orb
+                                          ← even air above and below the group
+             ( ▲ Alpine | ☾ Navy )      ← the look bar: floating glass capsule, bottom
+                                             centre, above the home bar
 ```
+
+The orb, counter and tip read as one group in the middle of the page. The tip used to sit
+at the very bottom; that met Apple's guidance (clear of the home indicator) but floated
+some 200 pt away from what it explains, so it now sits just under the counter.
 
 - The page is fixed: no scrolling, no rubber-band, no entrance bounce. Only the water
   bubble flexes, and only when touched.
@@ -54,9 +61,18 @@ clock: the gentlest you can feel for the first quarter, then building to full st
 
 ## Materials
 
-- **Rubber:** the page colour with fine grain, a lamp glow from above, a vignette.
-- **Engraving:** letters a shade darker than the rubber, shadowed inside their top wall,
-  cool light on the lower wall, a lit lip below. Matte, no gloss.
+- **Rubber:** the page colour with fine grain, a lamp glow from above, a vignette (strong
+  on Navy, only a shading-off on Alpine).
+- **The seat:** the orb sits in a deep-navy soft-touch puck with a rolled edge, seated in a
+  thick white rubber collar, well insulated. On Alpine the collar is lit from the top left
+  and casts a soft navy shadow; on Navy the same white rubber glows faintly onto the page.
+  The orb and dial look the same in both (src/features/sound/components/orb-seat.tsx).
+- **Engraving:** Alpine: deep navy pressed into the white rubber, a bright lip below.
+  Navy: alpine white inlaid, a dark lip below. Shade under the top wall, light on the
+  lower wall. Matte, no gloss.
+- **Look bar:** a floating glass capsule, like the iOS tab bar the app once had. The chosen
+  look sits under a lighter glass lens that slides across, stretching like a drop of water
+  and settling round. The choice is kept between launches; Alpine on first launch.
 - **The title breathes:** fine wisps curl up off the tips of both E's bars in EXPEL, in
   soft breaths; a band of water runs through MOISTURE and bursts from its last E's bars
   as a fine spray. The bars are found from the glyph outline, not hard-coded.
@@ -69,21 +85,25 @@ clock: the gentlest you can feel for the first quarter, then building to full st
 
 ## Palette (tokens in src/global.css)
 
-| Name   | Hex       | Token          |
-| ------ | --------- | -------------- |
-| Abyss  | `#07131F` | `--background` |
-| Trench | `#10233A` | `--surface`    |
-| Tide   | `#19C3E6` | `--accent`     |
-| Brine  | `#8AA0B1` | `--muted`      |
+Alpine is the light palette, Navy the dark one; the app sets which, not the phone.
 
-Colours that are materials rather than theme (the three flame palettes, the cool white of
+| Name          | Alpine    | Navy      | Token          |
+| ------------- | --------- | --------- | -------------- |
+| Page          | `#EEF0EC` | `#07131F` | `--background` |
+| Ink           | `#0B1F36` | `#E6F3F8` | `--foreground` |
+| Quiet text    | `#5D6F82` | `#8AA0B1` | `--muted`      |
+| Accent        | `#0A9CC0` | `#19C3E6` | `--accent`     |
+
+The orb, the puck, the collar, the title's colours and the look bar's glass are native
+values in src/constants/theme.ts. Colours that are materials rather than theme (the three flame palettes, the cool white of
 light in water) live, named, in the shaders that draw them.
 
 ## Type
 
-Tektur SemiBold (bundled, SIL OFL, licence beside it in assets/fonts) for the engraved
-title: machined capitals, sized to match the orb's numbers. SF Mono, ultralight and tracked
-uppercase, for everything inside the orb and the counter. The tip is italic.
+Tektur everywhere (bundled, SIL OFL, licence beside it in assets/fonts). SemiBold 28 pt for
+the engraved title. Regular for the Hz reading (62 pt) and the tip (15 pt). Medium, tracked
+uppercase, for the orb's captions and the counter. Tektur has no italic, so the tip leans
+8° by itself.
 
 ## Motion and haptics
 

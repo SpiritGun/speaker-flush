@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { type LayoutChangeEvent, Text, View } from 'react-native';
 
 import { RubberBackdrop } from '@/components/rubber-backdrop';
-import { Fonts } from '@/constants/theme';
+import { Type } from '@/constants/theme';
+import { LookBar } from '@/features/look/look-bar';
+import { COLLAR } from '@/features/sound/components/orb-seat';
 import { ExpelTitle } from '@/features/sound/components/expel-title';
 import { RotatingTip } from '@/features/sound/components/rotating-tip';
 import { SoundDisc } from '@/features/sound/components/sound-disc';
@@ -23,21 +25,28 @@ import { useSoundStore } from '@/features/sound/store/sound-store';
 const CLEAR_MOMENT_MS = 8000;
 
 /**
- * The page is fixed: nothing scrolls, nothing bounces. The orb takes the space between the
- * title and the tip, as large as the width allows, and smaller on a short phone so it
- * always fits. It is never bigger than this.
+ * The page is fixed: nothing scrolls, nothing bounces. The orb, the counter and the tip
+ * read as one group, centred between the title and the look bar, with even air above and
+ * below. The orb is as large as the width allows (its collar included), and smaller on a
+ * short phone so the group always fits. It is never bigger than this.
  */
-const ORB_MAX = 360;
-/** Breathing room either side of the orb, within the page margins. */
-const ORB_SIDE_ROOM = 8;
-/** The counter under the orb, and the gap above it. */
-const COUNTER_BLOCK = 16 + 28;
-/** The orb sits a little above the middle of its space, where the eye naturally lands. */
-const OPTICAL_LIFT = 32;
+const ORB_MAX = 344;
+/** Breathing room either side of the collar, within the page margins. */
+const ORB_SIDE_ROOM = 2;
+/** Clear of the collar's shadow, the counter sits this far below the orb. */
+const COUNTER_GAP = 46;
+const COUNTER_HEIGHT = 18;
+/** The counter and the tip sit close: they belong together. */
+const TIP_GAP = 14;
+const TIP_HEIGHT = 44;
+/** The group sits a touch above the middle, where the eye lands. */
+const OPTICAL_LIFT = 8;
+/** The collar's reach above and below the orb. */
+const COLLAR_ROOM = COLLAR * 2 + 8;
 
 const TIP = [
   'Volume to max, speaker facing down.',
-  `Thirty seconds of tone sweeping ${SWEEP_FROM_HZ} to ${SWEEP_TO_HZ} Hz shakes it loose.`,
+  `Effect: ${SWEEP_FROM_HZ} to ${SWEEP_TO_HZ} Hz sweeping tone.`,
   'Powerful noise for the last 30 seconds.',
   'Drag around the dial to start part-way.',
 ] as const;
@@ -48,7 +57,7 @@ function flushCountLine(count: number): string {
 }
 
 export default function ExpelMoistureScreen() {
-  const muted = useThemeColor('muted');
+  const accent = useThemeColor('accent');
   const mode = useSoundStore((s) => s.mode);
   const startedAt = useSoundStore((s) => s.startedAt);
   const stopAt = useSoundStore((s) => s.stopAt);
@@ -71,7 +80,11 @@ export default function ExpelMoistureScreen() {
     setStage({ width, height });
   };
   const orbSize = Math.floor(
-    Math.min(ORB_MAX, stage.width - ORB_SIDE_ROOM * 2, stage.height - COUNTER_BLOCK - OPTICAL_LIFT),
+    Math.min(
+      ORB_MAX,
+      stage.width - (COLLAR + ORB_SIDE_ROOM) * 2,
+      stage.height - OPTICAL_LIFT - COUNTER_GAP - COUNTER_HEIGHT - TIP_GAP - TIP_HEIGHT - COLLAR_ROOM,
+    ),
   );
 
   const toggle = () => {
@@ -99,12 +112,12 @@ export default function ExpelMoistureScreen() {
   return (
     <View className="flex-1 bg-background">
       <RubberBackdrop />
-      <View className="flex-1 px-5 pt-safe-offset-4 pb-safe-offset-6">
+      <View className="flex-1 gap-2.5 px-5 pt-safe-offset-4 pb-safe-offset-6">
         <ExpelTitle />
 
         <View
           onLayout={onStageLayout}
-          className="flex-1 items-center justify-center gap-7"
+          className="flex-1 items-center justify-center"
           style={{ paddingBottom: OPTICAL_LIFT }}>
           {orbSize > 0 ? (
             <SoundDisc
@@ -129,19 +142,20 @@ export default function ExpelMoistureScreen() {
             />
           ) : null}
 
-          <View className="flex-row items-center justify-center gap-2">
-            <SymbolView name={{ ios: 'drop', android: 'water_drop' }} size={12} tintColor={muted} />
-            <Text
-              className="text-muted"
-              style={{ fontFamily: Fonts?.mono, fontSize: 12, letterSpacing: 2.5, textTransform: 'uppercase' }}>
-              {flushCountLine(flushCount)}
-            </Text>
+          <View className="w-full" style={{ paddingTop: COUNTER_GAP, gap: TIP_GAP }}>
+            <View className="flex-row items-center justify-center gap-2" style={{ height: COUNTER_HEIGHT }}>
+              <SymbolView name={{ ios: 'drop.fill', android: 'water_drop' }} size={12} tintColor={accent} />
+              <Text
+                className="text-muted"
+                style={{ fontFamily: Type.medium, fontSize: 12, letterSpacing: 2.5, textTransform: 'uppercase' }}>
+                {flushCountLine(flushCount)}
+              </Text>
+            </View>
+            <RotatingTip parts={TIP} />
           </View>
         </View>
 
-        <View className="pb-2">
-          <RotatingTip parts={TIP} />
-        </View>
+        <LookBar />
       </View>
     </View>
   );

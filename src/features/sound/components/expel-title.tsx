@@ -12,17 +12,19 @@ import {
   useFont,
   type SkFont,
 } from '@shopify/react-native-skia';
-import { useThemeColor } from 'heroui-native';
 import { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, View } from 'react-native';
 import { useDerivedValue } from 'react-native-reanimated';
 
+import { Looks, Orb } from '@/constants/theme';
+import { useLook } from '@/features/look/look-store';
 import { useFocusedClock } from '@/lib/use-focused-clock';
 
 /**
  * The title, cut into the rubber in Tektur, and alive: both E's of EXPEL breathe fine
  * wisps of air off the ends of their bars, and water runs through MOISTURE and sprays out
- * of its last E. Matte etching, no gloss.
+ * of its last E. Matte etching, no gloss: deep navy pressed into Alpine's white rubber,
+ * alpine white inlaid in Navy's.
  */
 
 const TEXT = 'EXPEL MOISTURE';
@@ -83,8 +85,7 @@ function barsOf(font: SkFont, x: number): Bar[] {
 }
 
 export function ExpelTitle() {
-  const background = useThemeColor('background');
-  const accent = useThemeColor('accent');
+  const look = useLook();
   const font = useFont(tektur, FONT_SIZE);
   const [width, setWidth] = useState(0);
   const time = useFocusedClock();
@@ -113,19 +114,20 @@ export function ExpelTitle() {
   }, [font, width]);
 
   const tones = useMemo(() => {
-    const c = Skia.Color(background);
-    const a = Skia.Color(accent);
+    const t = Looks[look].title;
+    const a = Skia.Color(Orb.accent);
     return {
-      // A shade darker than the rubber: the floor of the cut.
-      fill: Float32Array.of(c[0] * 0.45, c[1] * 0.45, c[2] * 0.45, 1),
-      // Light catching the edge where the cut meets the surface, strong enough to read.
-      lip: Float32Array.of(1, 1, 1, 0.22),
-      topWall: Float32Array.of(0, 0, 0, 0.92),
-      // Cool light on the cut's lower wall.
-      lowWall: Float32Array.of(0.66 + a[0] * 0.2, 0.85 + a[1] * 0.1, 0.92, 0.45),
+      // The letters' own colour: the floor of the cut.
+      fill: Skia.Color(t.fill),
+      // The edge where the cut meets the surface, just below each letter.
+      lip: Skia.Color(t.lip),
+      // Shade under the cut's top wall, light on its lower wall.
+      topWall: Skia.Color(t.topWall),
+      lowWall: Skia.Color(t.lowWall),
+      wisp: [...t.wisp],
       accent: [a[0], a[1], a[2]],
     };
-  }, [background, accent]);
+  }, [look]);
 
   const effects = useDerivedValue(() => {
     const t = time.get();
@@ -136,6 +138,7 @@ export function ExpelTitle() {
         return s - Math.floor(s);
       };
       const [ar, ag, ab] = tones.accent;
+      const [wr, wg, wb, wa] = tones.wisp;
 
       // ── Air: fine wisps leave each bar's tip and curl up and away, in soft breaths,
       //    each bar a little behind the one above it, the middle E answering the first.
@@ -164,7 +167,7 @@ export function ExpelTitle() {
           let prev = at(Math.max(0, age - 0.18));
           for (let i = 1; i <= 6; i++) {
             const p = at(Math.max(0, age - 0.18 + 0.03 * i));
-            wisp.setColor(Float32Array.of(0.87, 0.95, 0.99, (0.5 * fade * i) / 6));
+            wisp.setColor(Float32Array.of(wr, wg, wb, (wa * fade * i) / 6));
             canvas.drawLine(prev.x, prev.y, p.x, p.y, wisp);
             prev = p;
           }

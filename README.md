@@ -50,7 +50,9 @@ Optional EAS alternative: configure your own Expo account and project using `bun
 - [ ] The page never scrolls or bounces, and fits on the smallest supported iPhone; only the water bubble flexes when tapped.
 - [ ] Lock the screen mid-flush; verify the stages keep time and it fades out at the deadline.
 - [ ] Interrupt active playback with a call/Siri and disconnect headphones. Playback should stop and the UI reset without auto-resuming.
-- [ ] Verify the app stays dark on a light-mode phone; haptics, saved dial/material/count, ratings, and shader performance on small and ProMotion iPhones.
+- [ ] Switch Alpine ↔ Navy from the look bar: the lens slides and settles, the page, title and status bar change together, the orb stays the same; the choice survives a relaunch, whatever the phone's own light/dark setting.
+- [ ] All text is Tektur (no system-font flash at launch); the collar's shadow (Alpine) and glow (Navy) look right on small and large iPhones, and the counter sits clear of them.
+- [ ] Haptics, saved dial/count/look, ratings, and shader performance on small and ProMotion iPhones.
 - [ ] Test on Android before advertising Android or Android background-playback support.
 - [ ] Review App Store privacy details and current Apple submission requirements.
 

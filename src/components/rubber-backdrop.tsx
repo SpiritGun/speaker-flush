@@ -13,6 +13,7 @@ const SOURCE = `
 uniform float2 uSize;
 uniform float4 uBase;
 uniform float uLight;
+uniform float uVignette;
 
 float hash(float2 p) {
   return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
@@ -27,7 +28,7 @@ half4 main(float2 xy) {
   col += float3(uLight) * exp(-dot(l, l) * 2.4);
 
   // Vignette toward the corners.
-  col *= 1.0 - 0.22 * smoothstep(0.35, 1.0, length((uv - 0.5) * float2(1.0, 0.8)) * 1.3);
+  col *= 1.0 - uVignette * smoothstep(0.35, 1.0, length((uv - 0.5) * float2(1.0, 0.8)) * 1.3);
 
   // Soft-touch micro grain: a fine and a coarser layer.
   float g = (hash(floor(xy)) - 0.5) * 0.018 + (hash(floor(xy * 0.5) + 7.0) - 0.5) * 0.012;
@@ -56,7 +57,9 @@ export function RubberBackdrop() {
       uSize: [width, height],
       uBase: [c[0], c[1], c[2], 1],
       // A dark page needs a little added light to read as a surface; a light one barely any.
-      uLight: luminance < 0.5 ? 0.05 : 0.02,
+      uLight: luminance < 0.5 ? 0.05 : 0.03,
+      // Navy rubber darkens well into its corners; white rubber only just shades off.
+      uVignette: luminance < 0.5 ? 0.22 : 0.07,
     };
   }, [background, width, height]);
 
