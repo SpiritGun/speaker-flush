@@ -46,15 +46,13 @@ interface WaterOptions {
   evaporateBy: number;
   /** The flush program is running: ms timestamp it started, or 0. Drives the exhaust flame. */
   flushStartedAt: SharedValue<number>;
-  /** Sand instead of water. */
-  dust: boolean;
   /** Last touch point in canvas pixels, and seconds since it landed (reset to 0 on touch). */
   tap: SharedValue<number[]>;
   tapAge: SharedValue<number>;
 }
 
 /**
- * The state behind the orb's water: its clock, level, sand, exhaust flame and ripple,
+ * The state behind the orb's water: its clock, level, exhaust flame and ripple,
  * as shader uniforms. It evaporates as the timer runs.
  *
  * Call it from the component that owns the <Canvas>, never from inside one: Skia draws a
@@ -63,7 +61,7 @@ interface WaterOptions {
  * an unseen orb should cost nothing; the display link also pauses it in the background.
  */
 export function useWaterUniforms(
-  { cx, cy, r, color, active, progress, evaporateBy, flushStartedAt, dust, tap, tapAge }: WaterOptions,
+  { cx, cy, r, color, active, progress, evaporateBy, flushStartedAt, tap, tapAge }: WaterOptions,
   visible: boolean,
 ) {
   const reduceMotion = useReducedMotion();
@@ -73,7 +71,6 @@ export function useWaterUniforms(
   const flame = useSharedValue(0);
   const flameHue = useSharedValue(0);
   const ignite = useSharedValue(99);
-  const sand = useSharedValue(dust ? 1 : 0);
 
   const tide = useMemo(() => {
     const c = Skia.Color(color);
@@ -83,10 +80,6 @@ export function useWaterUniforms(
   useEffect(() => {
     energy.set(withTiming(active ? 1 : 0, active ? timing.enter : timing.exit));
   }, [active, energy]);
-
-  useEffect(() => {
-    sand.set(withTiming(dust ? 1 : 0, timing.move));
-  }, [dust, sand]);
 
   const clock = useFrameCallback((frame) => {
     'worklet';
@@ -126,7 +119,6 @@ export function useWaterUniforms(
     uFlame: flame.get(),
     uFlameHue: flameHue.get(),
     uIgnite: ignite.get(),
-    uDust: sand.get(),
     uTide: tide,
     uTap: tap.get(),
     uTapAge: tapAge.get(),

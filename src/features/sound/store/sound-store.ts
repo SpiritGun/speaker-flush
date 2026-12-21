@@ -3,9 +3,9 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { maybeAskForRating } from '@/features/sound/lib/rating-prompt';
-import { playFlush, stopSound } from '@/features/sound/lib/sound-engine';
+import { playDing, playFlush, stopSound } from '@/features/sound/lib/sound-engine';
 import { FLUSH_DEFAULT_SECONDS, FLUSH_MIN_SECONDS, FLUSH_TOTAL_SECONDS } from '@/features/sound/lib/sweep';
-import type { FlushMaterial, SoundState } from '@/features/sound/types/sound';
+import type { SoundState } from '@/features/sound/types/sound';
 import { zustandStorage } from '@/lib/storage';
 
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -23,7 +23,7 @@ function describe(error: unknown): string {
 }
 
 /** What is kept between launches. */
-type Persisted = Pick<SoundState, 'flushCount' | 'lastFlushAt' | 'flushSeconds' | 'material'>;
+type Persisted = Pick<SoundState, 'flushCount' | 'lastFlushAt' | 'flushSeconds'>;
 
 export const useSoundStore = create<SoundState>()(
   persist(
@@ -46,6 +46,8 @@ export const useSoundStore = create<SoundState>()(
         const { stopAt } = get();
         // Unexpected early endings or interruptions aren't successful flushes.
         const completed = stopAt !== null && Date.now() >= stopAt - 150;
+        // The ding starts before the reset, so the session is held open while it rings.
+        if (completed) playDing();
         reset();
         if (!completed) return;
         set((s) => ({
@@ -53,7 +55,8 @@ export const useSoundStore = create<SoundState>()(
           flushCount: s.flushCount + 1,
           lastFlushAt: Date.now(),
         }));
-        Presets.System.notificationSuccess();
+        // One firm thump, landing with the ding.
+        Presets.System.impactHeavy();
         maybeAskForRating(get().flushCount);
       };
 
@@ -79,7 +82,6 @@ export const useSoundStore = create<SoundState>()(
         flushCount: 0,
         lastFlushAt: null,
         flushSeconds: FLUSH_DEFAULT_SECONDS,
-        material: 'moisture',
 
         mode: 'idle',
         startedAt: null,
@@ -89,13 +91,6 @@ export const useSoundStore = create<SoundState>()(
 
         setFlushSeconds: (seconds) =>
           set({ flushSeconds: Math.round(Math.min(FLUSH_TOTAL_SECONDS, Math.max(FLUSH_MIN_SECONDS, seconds))) }),
-
-        setMaterial: (material) => {
-          if (material === get().material) return;
-          set({ material });
-          // Switching mid-flush starts it again from the dial's start point.
-          if (get().mode === 'eject') get().startEject();
-        },
 
         startEject: () => {
           // The flush program always ends at stopAt; the dial runs its last N seconds.
@@ -114,24 +109,21 @@ export const useSoundStore = create<SoundState>()(
     },
     {
       name: 'sound',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => zustandStorage),
       partialize: (s): Persisted => ({
         flushCount: s.flushCount,
         lastFlushAt: s.lastFlushAt,
         flushSeconds: s.flushSeconds,
-        material: s.material,
       }),
-      // Earlier versions also kept the frequency slider, durations, noise and sleep timer.
-      // Keep the flush history and drop the rest.
+      // Earlier versions also kept the frequency slider, durations, noise, sleep timer and
+      // moisture/dust choice. Keep the flush history and the dial, drop the rest.
       migrate: (stored) => {
         const old = (stored ?? {}) as Partial<Persisted>;
-        const material: FlushMaterial = old.material === 'dust' ? 'dust' : 'moisture';
         return {
           flushCount: typeof old.flushCount === 'number' ? old.flushCount : 0,
           lastFlushAt: typeof old.lastFlushAt === 'number' ? old.lastFlushAt : null,
           flushSeconds: typeof old.flushSeconds === 'number' ? old.flushSeconds : FLUSH_DEFAULT_SECONDS,
-          material,
         } as SoundState;
       },
     },

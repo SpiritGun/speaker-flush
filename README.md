@@ -42,12 +42,17 @@ Optional EAS alternative: configure your own Expo account and project using `bun
 - [ ] Launch offline; no login, recording, or microphone prompt. Inspect the generated Info.plist and merged Android manifest for unexpected permissions.
 - [ ] Start/stop a flush repeatedly, including rapid taps; verify no ghost playback and no false completion.
 - [ ] Verify a completed flush adds exactly one count; stopping early does not.
-- [ ] Full minute: the tone sweeps 100 → 500 Hz for 30 s (the Hz reading climbs, the water evaporates), then pink, brown and white noise, 10 s each, with the exhaust flame.
+- [ ] Full minute: the tone sweeps 100 → 500 Hz for 30 s (the Hz reading climbs, the water drains inward from the rim), then pink, brown and white noise, 10 s each, with the exhaust flame.
 - [ ] Drag around the dial while idle: ticks click like the date picker, firmer at 1 and 60 s. A dial of 45 s starts at 300 Hz; 30 s or less starts in the noise. Touching the ring never starts or stops a run.
-- [ ] Switch Moisture/Dust while idle and mid-flush; mid-flush restarts from the dial and does not count.
+- [ ] Vibration runs the whole flush: barely there for the first 15 s, then building to full strength at 60 s; it returns if you leave and come back mid-flush, and stops with the flush.
+- [ ] A completed flush ends with the elevator ding and one firm thump; stopping early gives neither.
+- [ ] Lit ticks shed droplets during the tone (more as it climbs) and mist during the noise; dark ticks shed nothing.
+- [ ] The page never scrolls or bounces, and fits on the smallest supported iPhone; only the water bubble flexes when tapped.
 - [ ] Lock the screen mid-flush; verify the stages keep time and it fades out at the deadline.
 - [ ] Interrupt active playback with a call/Siri and disconnect headphones. Playback should stop and the UI reset without auto-resuming.
-- [ ] Verify the app stays dark on a light-mode phone; haptics, saved dial/material/count, ratings, and shader performance on small and ProMotion iPhones.
+- [ ] Switch Alpine ↔ Navy from the look bar: the lens slides and settles, the page, title and status bar change together, the orb stays the same; the choice survives a relaunch, whatever the phone's own light/dark setting.
+- [ ] All text is Tektur (no system-font flash at launch); the collar's shadow (Alpine) and glow (Navy) look right on small and large iPhones, and the counter sits clear of them.
+- [ ] Haptics, saved dial/count/look, ratings, and shader performance on small and ProMotion iPhones.
 - [ ] Test on Android before advertising Android or Android background-playback support.
 - [ ] Review App Store privacy details and current Apple submission requirements.
 

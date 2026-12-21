@@ -1,8 +1,7 @@
 import { BlurMask, Canvas, Group, Path, Skia } from '@shopify/react-native-skia';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useThemeColor } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type AccessibilityActionEvent, Text, View, useWindowDimensions } from 'react-native';
+import { type AccessibilityActionEvent, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Presets } from 'react-native-pulsar';
@@ -16,12 +15,17 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { pressHaptic } from '@/components/pressable';
-import { Fonts } from '@/constants/theme';
+import { Orb, Type } from '@/constants/theme';
+import { OrbSeat } from '@/features/sound/components/orb-seat';
+import { TickFx, useTickFxUniforms } from '@/features/sound/components/tick-fx';
 import { WaterFill, useWaterUniforms } from '@/features/sound/components/water-fill';
 import { FLUSH_SWEEP_SECONDS, FLUSH_TOTAL_SECONDS } from '@/features/sound/lib/sweep';
 import { easings, springs, timing } from '@/lib/motion';
+import { useFocusedClock } from '@/lib/use-focused-clock';
 
 interface SoundDiscProps {
+  /** Diameter of the whole disc (ring included), set by the screen to fit its space. */
+  size: number;
   active: boolean;
   /** Celebrate state: the clock is fully lit. */
   done?: boolean;
@@ -31,8 +35,6 @@ interface SoundDiscProps {
   lit: number;
   /** This run is the flush program: the water is gone by the sweep's end, then the exhaust burns. */
   flush?: boolean;
-  /** Sand instead of water in the orb. */
-  dust?: boolean;
   /**
    * Makes the tick ring a dial while idle: drag a finger around it to choose how many
    * seconds to run. Called with whole seconds, 1…60.
@@ -48,7 +50,6 @@ interface SoundDiscProps {
   onPress: () => void;
 }
 
-const MAX_SIZE = 300;
 const TRACK = 1;
 /** Room around the ring for the lit ticks' glow, and between ring and water. */
 const GLOW_PAD = 8;
@@ -82,13 +83,13 @@ function tickPath(center: number, outer: number, from: number, to: number) {
 }
 
 export function SoundDisc({
+  size,
   active,
   done = false,
   startedAt,
   stopAt,
   lit,
   flush = false,
-  dust = false,
   onDial,
   symbol,
   title,
@@ -97,12 +98,8 @@ export function SoundDisc({
   accessibilityLabel,
   onPress,
 }: SoundDiscProps) {
-  const accent = useThemeColor('accent');
-  const border = useThemeColor('border');
-  const muted = useThemeColor('muted');
-  const background = useThemeColor('background');
-  const { width } = useWindowDimensions();
-  const size = Math.min(MAX_SIZE, width - 80);
+  // The orb and its dial look the same in both looks: they sit in the same navy puck.
+  const accent = Orb.accent;
   const center = size / 2;
   const ringRadius = center - GLOW_PAD;
   const waterRadius = ringRadius - GAP;
@@ -168,12 +165,22 @@ export function SoundDisc({
       progress,
       evaporateBy: flush ? FLUSH_SWEEP_SECONDS / FLUSH_TOTAL_SECONDS : 1,
       flushStartedAt,
-      dust,
       tap,
       tapAge,
     },
     visible,
   );
+
+  // What the lit ticks shed: droplets while the tone sweeps, mist once the noise runs.
+  const fxTime = useFocusedClock();
+  const tickFx = useTickFxUniforms({
+    center,
+    tickOuter,
+    lit: active ? litCount : 0,
+    color: accent,
+    flushStartedAt,
+    time: fxTime,
+  });
 
   const squashStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: 1 + SQUASH_X * squash.get() }, { scaleY: 1 - SQUASH_Y * squash.get() }],
@@ -265,12 +272,14 @@ export function SoundDisc({
         onAccessibilityAction={onAccessibilityAction}
         className="self-center"
         style={{ width: size, height: size }}>
+        <OrbSeat size={size} />
+        <TickFx size={size} uniforms={tickFx} />
         <Canvas style={{ position: 'absolute', width: size, height: size }}>
           <Group transform={orbTransform} origin={{ x: center, y: center }}>
             <WaterFill cx={center} cy={center} r={waterRadius} uniforms={water} />
           </Group>
-          <Path path={ring} style="stroke" strokeWidth={TRACK} color={border} />
-          <Path path={dimTicks} style="stroke" strokeWidth={TICK_WIDTH} color={muted} opacity={0.35} />
+          <Path path={ring} style="stroke" strokeWidth={TRACK} color={Orb.track} />
+          <Path path={dimTicks} style="stroke" strokeWidth={TICK_WIDTH} color={Orb.tick} opacity={0.4} />
           <Path
             path={litTicks}
             style="stroke"
@@ -309,18 +318,12 @@ export function SoundDisc({
                 adjustsFontSizeToFit
                 className="text-white"
                 style={[
-                  type.glow(background),
-                  {
-                    fontFamily: Fonts?.mono,
-                    fontSize: 64,
-                    fontWeight: '200',
-                    letterSpacing: -2,
-                    fontVariant: ['tabular-nums'],
-                  },
+                  type.glow,
+                  { fontFamily: Type.regular, fontSize: 62, fontVariant: ['tabular-nums'] },
                 ]}>
                 {title}
               </Text>
-              <Text className="text-white/70" style={[type.glow(background), type.label, { fontSize: 13 }]}>
+              <Text className="text-white/70" style={[type.glow, type.label, { fontSize: 13 }]}>
                 {unit}
               </Text>
             </View>
@@ -330,11 +333,10 @@ export function SoundDisc({
               adjustsFontSizeToFit
               className="text-white"
               style={[
-                type.glow(background),
+                type.glow,
                 {
-                  fontFamily: Fonts?.mono,
+                  fontFamily: Type.regular,
                   fontSize: 26,
-                  fontWeight: '300',
                   letterSpacing: 4,
                   textTransform: 'uppercase',
                 },
@@ -346,7 +348,7 @@ export function SoundDisc({
             numberOfLines={1}
             adjustsFontSizeToFit
             className="text-white/75"
-            style={[type.glow(background), type.label, { fontSize: 10 }]}>
+            style={[type.glow, type.label, { fontSize: 11 }]}>
             {caption}
           </Text>
         </Animated.View>
@@ -355,13 +357,13 @@ export function SoundDisc({
   );
 }
 
-/** Thin monospace, tracked uppercase: an instrument readout, kept quiet and clean. */
+/** Tektur, tracked uppercase: an instrument readout, kept quiet and clean. */
 const type = {
-  label: { fontFamily: Fonts?.mono, fontWeight: '400', letterSpacing: 2.5, textTransform: 'uppercase' },
-  /** A soft halo in the page colour so white type reads over bright water and dry glass alike. */
-  glow: (color: string) => ({
-    textShadowColor: color,
-    textShadowRadius: 10,
+  label: { fontFamily: Type.medium, letterSpacing: 2.5, textTransform: 'uppercase' },
+  /** A tight navy halo, so white type reads over water and dry glass alike without going soft. */
+  glow: {
+    textShadowColor: Orb.halo,
+    textShadowRadius: 5,
     textShadowOffset: { width: 0, height: 0 },
-  }),
+  },
 } as const;

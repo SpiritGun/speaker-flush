@@ -10,18 +10,18 @@
 @layer theme {
   :root {
     @variant light {
-      /* Spray page, Lagoon accent */
-      --background: #eef7fa;
-      --foreground: #07131f;
+      /* Alpine: alpine-white rubber, deep-navy ink, Lagoon accent */
+      --background: #eef0ec;
+      --foreground: #0b1f36;
       --surface: #ffffff;
-      --surface-foreground: #07131f;
-      --muted: #5d7486;
-      --border: #d3e4ec;
-      --accent: #0a8fb0;
+      --surface-foreground: #0b1f36;
+      --muted: #5d6f82;
+      --border: #d5dad3;
+      --accent: #0a9cc0;
       --accent-foreground: #ffffff;
     }
     @variant dark {
-      /* Abyss page, Trench surfaces, Tide accent */
+      /* Navy: the Abyss page, Trench surfaces, Tide accent */
       --background: #07131f;
       --foreground: #e6f3f8;
       --surface: #10233a;
@@ -40,7 +40,7 @@
   --radius: 0.75rem;
 }
 
-/* Web-only display fonts (native uses the system font stack: SF Pro / Roboto). */
+/* Web-only fallbacks; the app itself sets everything in Tektur (src/constants/theme.ts). */
 :root {
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
