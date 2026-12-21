@@ -28,6 +28,18 @@ const IGNITION_FROM_HZ = 250;
 const IGNITION_TO_HZ = 16000;
 /** The ignition swells a little past full before settling. */
 const IGNITION_SURGE = 1.25;
+/** The elevator ding when a flush completes: a struck bell around high C. */
+const DING_HZ = 1046.5;
+const DING_SECONDS = 2.4;
+const DING_GAIN = 0.55;
+/** Bell partials: frequency ratio, level, decay time (s). Each dies away at its own rate. */
+const DING_PARTIALS = [
+  [1, 1, 1.25],
+  [2, 0.42, 0.62],
+  [3.01, 0.2, 0.38],
+  [4.16, 0.09, 0.22],
+  [5.43, 0.04, 0.12],
+] as const;
 
 let context: AudioContext | null = null;
 type Source = OscillatorNode | AudioBufferSourceNode;
@@ -66,6 +78,10 @@ function enqueue<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 const noiseBuffers = new Map<NoiseColor, AudioBuffer>();
+let dingBuffer: AudioBuffer | null = null;
+/** The ding that is ringing, and the audio time it falls silent. */
+let ding: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let dingUntil = 0;
 
 function getContext(): AudioContext {
   if (context) return context;
@@ -339,17 +355,96 @@ export function playFlush(options: PlayOptions & { stopAt: number }) {
   }, options);
 }
 
+function makeDing(ctx: AudioContext): AudioBuffer {
+  if (dingBuffer) return dingBuffer;
+  const length = Math.floor(ctx.sampleRate * DING_SECONDS);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = new Float32Array(length);
+  let peak = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / ctx.sampleRate;
+    let v = 0;
+    for (const [ratio, level, decay] of DING_PARTIALS) {
+      v += level * Math.sin(2 * Math.PI * DING_HZ * ratio * t) * Math.exp(-t / decay);
+    }
+    // A 3 ms strike, so the bell never starts with a click.
+    data[i] = v * Math.min(1, t / 0.003);
+    peak = Math.max(peak, Math.abs(data[i]));
+  }
+  for (let i = 0; i < length; i++) data[i] /= peak || 1;
+  buffer.copyToChannel(data, 0);
+  dingBuffer = buffer;
+  return buffer;
+}
+
+function silenceDing() {
+  const ringing = ding;
+  ding = null;
+  dingUntil = 0;
+  if (!ringing) return;
+  ringing.source.onended = null;
+  try {
+    ringing.source.stop();
+  } catch {
+    // Already finished ringing.
+  }
+  ringing.source.disconnect();
+  ringing.gain.disconnect();
+}
+
+/**
+ * The elevator ding for a completed flush. It rings on after the flush's own sound has
+ * gone, so stopSound() keeps the audio session up until it has died away; an interruption
+ * (immediate stop) silences it at once.
+ */
+export function playDing() {
+  const ctx = context;
+  if (!ctx || ctx.state !== 'running') return;
+  silenceDing();
+  const source = ctx.createBufferSource();
+  source.buffer = makeDing(ctx);
+  const gain = ctx.createGain();
+  gain.gain.value = DING_GAIN;
+  source.connect(gain);
+  gain.connect(ctx.destination);
+  const ringing = { source, gain };
+  source.onended = () => {
+    if (ding !== ringing) return;
+    ding = null;
+    dingUntil = 0;
+    source.disconnect();
+    gain.disconnect();
+  };
+  source.start(ctx.currentTime);
+  ding = ringing;
+  dingUntil = ctx.currentTime + DING_SECONDS;
+}
+
 export function stopSound(immediate = false) {
   const request = ++generation;
   active = null;
   for (const voice of voices) retire(voice, immediate);
+  if (immediate) silenceDing();
 
   const deactivate = () => {
     void enqueue(async () => {
       if (request !== generation) return;
-      // No fading source should survive deactivation of the audio session.
+      // No fading source, and no ding, should survive deactivation of the audio session.
       for (const voice of voices) retire(voice, true);
+      silenceDing();
       try {
+        // Stop the audio before letting the session go, as Apple requires. Releasing the
+        // session under running audio makes the native engine pause itself while this
+        // context still reads 'running'; the next flush then skipped resume() and played
+        // into a paused engine: silence. Suspended, the next begin() resumes it.
+        const ctx = context;
+        if (ctx && ctx.state === 'running') {
+          try {
+            await ctx.suspend();
+          } catch {
+            // Already stopped by the system; the next begin() resumes it either way.
+          }
+        }
         await AudioManager.setAudioSessionActivity(false);
       } finally {
         if (observing) {
@@ -359,8 +454,12 @@ export function stopSound(immediate = false) {
       }
     }).catch(() => undefined);
   };
-  if (immediate || voices.size === 0) deactivate();
-  else setTimeout(deactivate, (FADE_SECONDS + 0.04) * 1000);
+  // Wait out any fade, and any ding still ringing, before letting the session go.
+  const fading = voices.size > 0 ? FADE_SECONDS + 0.04 : 0;
+  const ringing = ding && context ? Math.max(0, dingUntil - context.currentTime) + 0.05 : 0;
+  const wait = Math.max(fading, ringing);
+  if (immediate || wait === 0) deactivate();
+  else setTimeout(deactivate, wait * 1000);
 }
 
 /** Never auto-resume a tone after a call or a disconnected output device. */
