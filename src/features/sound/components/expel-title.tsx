@@ -10,6 +10,7 @@ import {
   TileMode,
   createPicture,
   useFont,
+  type SkCanvas,
   type SkFont,
 } from '@shopify/react-native-skia';
 import { useMemo, useState } from 'react';
@@ -84,6 +85,119 @@ function barsOf(font: SkFont, x: number): Bar[] {
   return bars;
 }
 
+/**
+ * Everything drawn on the UI thread lives in module-level worklets, never in closures
+ * inside the component: the React Compiler hoists small arrow functions out of components
+ * into plain module functions, and a plain function called from the UI runtime throws,
+ * which aborts a Release build at launch (TestFlight builds 5 and 6).
+ */
+function hash(n: number) {
+  'worklet';
+  const s = Math.sin(n * 91.3458) * 47453.5453;
+  return s - Math.floor(s);
+}
+
+/** Where a wisp is, `a` seconds after leaving a bar's tip: drifting right, curling up. */
+function wispAt(b: Bar, seed: number, a: number) {
+  'worklet';
+  const drift = (16 + 8 * hash(seed + 2)) * ((1 - Math.exp(-2.2 * a)) / 2.2);
+  return {
+    x: b.x + 0.6 + drift + Math.sin(a * 12 + seed) * 0.3,
+    y: b.y - (7 + 6 * hash(seed + 3)) * a - 5 * a * a,
+  };
+}
+
+interface TitleLayout {
+  air: (Bar & { k: number; letter: number })[];
+  spray: Bar[];
+  moistureIds: number[];
+  moisturePos: { x: number; y: number }[];
+  m0: number;
+  m1: number;
+}
+
+interface TitleTones {
+  wisp: number[];
+  accent: number[];
+}
+
+/** One frame of the title's air and water, at `t` seconds. */
+function drawEffects(canvas: SkCanvas, t: number, layout: TitleLayout, font: SkFont, tones: TitleTones) {
+  'worklet';
+  const [ar, ag, ab] = tones.accent;
+  const [wr, wg, wb, wa] = tones.wisp;
+
+  // ── Air: fine wisps leave each bar's tip and curl up and away, in soft breaths,
+  //    each bar a little behind the one above it, the middle E answering the first.
+  const wisp = Skia.Paint();
+  wisp.setStrokeWidth(0.8);
+  wisp.setStyle(PaintStyle.Stroke);
+  wisp.setAntiAlias(true);
+  const LIFE = 0.65;
+  for (const b of layout.air) {
+    for (let lane = 0; lane < 4; lane++) {
+      const seed = b.letter * 31 + b.k * 7 + lane * 3.7;
+      const period = 0.75 + 0.35 * hash(seed);
+      const cycle = t / period + hash(seed + 1);
+      const born = (Math.floor(cycle) - hash(seed + 1)) * period;
+      const beat = (born * 0.8 + b.k * 0.11 + (b.letter ? 0.5 : 0)) % 1;
+      if (beat > 0.4 || hash(seed + Math.floor(cycle) * 2.3) > 0.8) continue;
+      const age = (cycle - Math.floor(cycle)) * LIFE;
+      const fade = 1 - age / LIFE;
+      let prev = wispAt(b, seed, Math.max(0, age - 0.18));
+      for (let i = 1; i <= 6; i++) {
+        const p = wispAt(b, seed, Math.max(0, age - 0.18 + 0.03 * i));
+        wisp.setColor(Float32Array.of(wr, wg, wb, (wa * fade * i) / 6));
+        canvas.drawLine(prev.x, prev.y, p.x, p.y, wisp);
+        prev = p;
+      }
+    }
+  }
+
+  // ── Water: a band runs through MOISTURE from the M to the last E…
+  const phase = (t % WAVE) / WAVE;
+  const front = layout.m0 + (layout.m1 - layout.m0 + 70) * phase;
+  const water = Skia.Paint();
+  water.setShader(
+    Skia.Shader.MakeLinearGradient(
+      { x: front - 70, y: 0 },
+      { x: front, y: 0 },
+      [
+        Float32Array.of(ar, ag, ab, 0),
+        Float32Array.of(0.37, 0.86, 0.96, 0.55),
+        Float32Array.of(0.89, 0.98, 1, 0.85),
+        Float32Array.of(ar, ag, ab, 0),
+      ],
+      [0, 0.7, 0.92, 1],
+      TileMode.Clamp,
+    ),
+  );
+  canvas.drawGlyphs(layout.moistureIds, layout.moisturePos, 0, 0, font, water);
+
+  // …and bursts out of its bars as it arrives: a fine spray, the odd larger drop.
+  const arrive = (layout.m1 - 6 - layout.m0) / (layout.m1 - layout.m0 + 70);
+  const drop = Skia.Paint();
+  drop.setAntiAlias(true);
+  drop.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 0.6, true));
+  const SPRAY_LIFE = 0.6;
+  for (let k = 0; k < layout.spray.length; k++) {
+    const b = layout.spray[k];
+    for (let lane = 0; lane < 7; lane++) {
+      const seed = 500 + k * 17 + lane * 5.3;
+      const age = ((t + hash(seed) * SPRAY_LIFE) % SPRAY_LIFE);
+      const bornPhase = ((t - age) % WAVE) / WAVE;
+      if (bornPhase < arrive || bornPhase > arrive + 0.24) continue;
+      const vx = 46 + 50 * hash(seed + 1);
+      const vy = -5 + 9 * hash(seed + 2);
+      const big = hash(seed + 3) < 0.18;
+      const r = big ? 0.8 + 0.4 * hash(seed + 4) : 0.35 + 0.3 * hash(seed + 4);
+      const fade = 1 - age / SPRAY_LIFE;
+      drop.setColor(Float32Array.of(0.89, 0.98, 1, 0.9 * fade));
+      canvas.drawCircle(b.x + 0.5 + vx * age, b.y + vy * age + 47 * age * age, r, drop);
+    }
+  }
+}
+
 export function ExpelTitle() {
   const look = useLook();
   const font = useFont(tektur, FONT_SIZE);
@@ -108,9 +222,11 @@ export function ExpelTitle() {
     const air = [0, 3].flatMap((i, letter) => barsOf(font, xs[i]).map((b, k) => ({ ...b, k, letter })));
     const spray = barsOf(font, xs[TEXT.length - 1]);
     const moisture = glyphs.slice(6).filter((_, i) => TEXT[6 + i] !== ' ');
+    const moistureIds = moisture.map((g) => g.id);
+    const moisturePos = moisture.map((g) => g.pos);
     const m0 = xs[6];
     const m1 = xs[TEXT.length - 1] + widths[TEXT.length - 1];
-    return { glyphs, air, spray, moisture, m0, m1, scale, centre: BLEED + width / 2 };
+    return { glyphs, air, spray, moistureIds, moisturePos, m0, m1, scale, centre: BLEED + width / 2 };
   }, [font, width]);
 
   const tones = useMemo(() => {
@@ -132,97 +248,7 @@ export function ExpelTitle() {
   const effects = useDerivedValue(() => {
     const t = time.get();
     return createPicture((canvas) => {
-      if (!layout || !font) return;
-      const hash = (n: number) => {
-        const s = Math.sin(n * 91.3458) * 47453.5453;
-        return s - Math.floor(s);
-      };
-      const [ar, ag, ab] = tones.accent;
-      const [wr, wg, wb, wa] = tones.wisp;
-
-      // ── Air: fine wisps leave each bar's tip and curl up and away, in soft breaths,
-      //    each bar a little behind the one above it, the middle E answering the first.
-      const wisp = Skia.Paint();
-      wisp.setStrokeWidth(0.8);
-      wisp.setStyle(PaintStyle.Stroke);
-      wisp.setAntiAlias(true);
-      const LIFE = 0.65;
-      for (const b of layout.air) {
-        for (let lane = 0; lane < 4; lane++) {
-          const seed = b.letter * 31 + b.k * 7 + lane * 3.7;
-          const period = 0.75 + 0.35 * hash(seed);
-          const cycle = t / period + hash(seed + 1);
-          const born = (Math.floor(cycle) - hash(seed + 1)) * period;
-          const beat = (born * 0.8 + b.k * 0.11 + (b.letter ? 0.5 : 0)) % 1;
-          if (beat > 0.4 || hash(seed + Math.floor(cycle) * 2.3) > 0.8) continue;
-          const age = (cycle - Math.floor(cycle)) * LIFE;
-          const at = (a: number) => {
-            const drift = (16 + 8 * hash(seed + 2)) * ((1 - Math.exp(-2.2 * a)) / 2.2);
-            return {
-              x: b.x + 0.6 + drift + Math.sin(a * 12 + seed) * 0.3,
-              y: b.y - (7 + 6 * hash(seed + 3)) * a - 5 * a * a,
-            };
-          };
-          const fade = 1 - age / LIFE;
-          let prev = at(Math.max(0, age - 0.18));
-          for (let i = 1; i <= 6; i++) {
-            const p = at(Math.max(0, age - 0.18 + 0.03 * i));
-            wisp.setColor(Float32Array.of(wr, wg, wb, (wa * fade * i) / 6));
-            canvas.drawLine(prev.x, prev.y, p.x, p.y, wisp);
-            prev = p;
-          }
-        }
-      }
-
-      // ── Water: a band runs through MOISTURE from the M to the last E…
-      const phase = (t % WAVE) / WAVE;
-      const front = layout.m0 + (layout.m1 - layout.m0 + 70) * phase;
-      const water = Skia.Paint();
-      water.setShader(
-        Skia.Shader.MakeLinearGradient(
-          { x: front - 70, y: 0 },
-          { x: front, y: 0 },
-          [
-            Float32Array.of(ar, ag, ab, 0),
-            Float32Array.of(0.37, 0.86, 0.96, 0.55),
-            Float32Array.of(0.89, 0.98, 1, 0.85),
-            Float32Array.of(ar, ag, ab, 0),
-          ],
-          [0, 0.7, 0.92, 1],
-          TileMode.Clamp,
-        ),
-      );
-      canvas.drawGlyphs(
-        layout.moisture.map((g) => g.id),
-        layout.moisture.map((g) => g.pos),
-        0,
-        0,
-        font,
-        water,
-      );
-
-      // …and bursts out of its bars as it arrives: a fine spray, the odd larger drop.
-      const arrive = (layout.m1 - 6 - layout.m0) / (layout.m1 - layout.m0 + 70);
-      const drop = Skia.Paint();
-      drop.setAntiAlias(true);
-      drop.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 0.6, true));
-      const SPRAY_LIFE = 0.6;
-      for (let k = 0; k < layout.spray.length; k++) {
-        const b = layout.spray[k];
-        for (let lane = 0; lane < 7; lane++) {
-          const seed = 500 + k * 17 + lane * 5.3;
-          const age = ((t + hash(seed) * SPRAY_LIFE) % SPRAY_LIFE);
-          const bornPhase = ((t - age) % WAVE) / WAVE;
-          if (bornPhase < arrive || bornPhase > arrive + 0.24) continue;
-          const vx = 46 + 50 * hash(seed + 1);
-          const vy = -5 + 9 * hash(seed + 2);
-          const big = hash(seed + 3) < 0.18;
-          const r = big ? 0.8 + 0.4 * hash(seed + 4) : 0.35 + 0.3 * hash(seed + 4);
-          const fade = 1 - age / SPRAY_LIFE;
-          drop.setColor(Float32Array.of(0.89, 0.98, 1, 0.9 * fade));
-          canvas.drawCircle(b.x + 0.5 + vx * age, b.y + vy * age + 47 * age * age, r, drop);
-        }
-      }
+      if (layout && font) drawEffects(canvas, t, layout, font, tones);
     });
   });
 
