@@ -20,12 +20,13 @@ soft-touch rubber, an instrument dial around it, and nothing else asking for att
 | 30–40 s | Pink noise, ignition: filter opens, swell  | Exhaust flame, pink                         | Mist     |
 | 40–50 s | Brown noise                                | Exhaust flame, brownish gold                | Mist     |
 | 50–60 s | White noise                                | Exhaust flame, white-hot                    | Mist     |
-| end     | Elevator ding (struck bell, high C)        | Dry glass                                   | All lit  |
+| end     | Felt tap (muted chime, C5, 0.35 s)         | Dry glass, "Flush completed" in the orb     | All lit  |
 
 The dial runs the program's last N seconds (1–60), so a half dial starts right where the
 noise begins. Sound is scheduled on the audio clock up front. Vibration follows the same
-clock: the gentlest you can feel for the first quarter, then building to full strength
-(and from a soft buzz to a crisp one) at the end, with one firm thump on the ding.
+clock and never drops below 80%: through the sweep a deep 80% rumble with a machine-gun
+rhythm of heavy thumps on it (10 rounds a second, one native burst per second), then a
+crisp 100% through the noise, and one firm thump on the felt tap at the end.
 
 ## Screen and space
 
@@ -110,4 +111,4 @@ uppercase, for the orb's captions and the counter. Tektur has no italic, so the 
 `lively` dial: one soft rubber rebound when the orb is pressed. Ambient effects (water,
 plasma, droplets, tip) only run while the screen is on view and slow down with Reduce
 Motion. Haptics: a picker click per dial second, a firmer bump at the dial's ends, the
-flush vibration above, and one thump with the ding.
+flush vibration above, and one thump with the felt tap.

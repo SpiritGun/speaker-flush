@@ -45,7 +45,8 @@ Optional EAS alternative: configure your own Expo account and project using `bun
 - [ ] Full minute: the tone sweeps 100 → 500 Hz for 30 s (the Hz reading climbs, the water drains inward from the rim), then pink, brown and white noise, 10 s each, with the exhaust flame.
 - [ ] Drag around the dial while idle: ticks click like the date picker, firmer at 1 and 60 s. A dial of 45 s starts at 300 Hz; 30 s or less starts in the noise. Touching the ring never starts or stops a run.
 - [ ] Vibration runs the whole flush: barely there for the first 15 s, then building to full strength at 60 s; it returns if you leave and come back mid-flush, and stops with the flush.
-- [ ] A completed flush ends with the elevator ding and one firm thump; stopping early gives neither.
+- [ ] A completed flush ends with the felt tap, one firm thump, and "Flush completed" in the orb; stopping early gives none of them.
+- [ ] Vibration: thumping rounds on a strong rumble through the first 30 s, full strength after, never weak; no audible clicks from the haptics.
 - [ ] Lit ticks shed droplets during the tone (more as it climbs) and mist during the noise; dark ticks shed nothing.
 - [ ] The page never scrolls or bounces, and fits on the smallest supported iPhone; only the water bubble flexes when tapped.
 - [ ] Lock the screen mid-flush; verify the stages keep time and it fades out at the deadline.

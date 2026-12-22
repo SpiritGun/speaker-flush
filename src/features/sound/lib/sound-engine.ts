@@ -28,18 +28,23 @@ const IGNITION_FROM_HZ = 250;
 const IGNITION_TO_HZ = 16000;
 /** The ignition swells a little past full before settling. */
 const IGNITION_SURGE = 1.25;
-/** The elevator ding when a flush completes: a struck bell around high C. */
-const DING_HZ = 1046.5;
-const DING_SECONDS = 2.4;
-const DING_GAIN = 0.55;
-/** Bell partials: frequency ratio, level, decay time (s). Each dies away at its own rate. */
-const DING_PARTIALS = [
-  [1, 1, 1.25],
-  [2, 0.42, 0.62],
-  [3.01, 0.2, 0.38],
-  [4.16, 0.09, 0.22],
-  [5.43, 0.04, 0.12],
+/**
+ * The felt tap when a flush completes: a soft mallet on a muted chime at C5, stopped short.
+ * Quick and matte: a soft start, the upper partials dying first, the top end rounded off.
+ */
+const FINISH_HZ = 523.25;
+const FINISH_SECONDS = 0.35;
+const FINISH_GAIN = 0.55;
+const FINISH_ATTACK = 0.004;
+const FINISH_DECAY = 0.09;
+/** Partials: frequency ratio, level, decay time (s); none rings longer than the body. */
+const FINISH_PARTIALS = [
+  [1, 1, Infinity],
+  [2, 0.28, 0.04],
+  [3, 0.12, 0.025],
 ] as const;
+/** A gentle one-pole low-pass: what makes it matte rather than bright. */
+const FINISH_LOWPASS_HZ = 2600;
 
 let context: AudioContext | null = null;
 type Source = OscillatorNode | AudioBufferSourceNode;
@@ -78,10 +83,10 @@ function enqueue<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 const noiseBuffers = new Map<NoiseColor, AudioBuffer>();
-let dingBuffer: AudioBuffer | null = null;
-/** The ding that is ringing, and the audio time it falls silent. */
-let ding: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
-let dingUntil = 0;
+let finishBuffer: AudioBuffer | null = null;
+/** The finish tap that is sounding, and the audio time it falls silent. */
+let finishTap: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let finishUntil = 0;
 
 function getContext(): AudioContext {
   if (context) return context;
@@ -355,32 +360,43 @@ export function playFlush(options: PlayOptions & { stopAt: number }) {
   }, options);
 }
 
-function makeDing(ctx: AudioContext): AudioBuffer {
-  if (dingBuffer) return dingBuffer;
-  const length = Math.floor(ctx.sampleRate * DING_SECONDS);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+function makeFinishTap(ctx: AudioContext): AudioBuffer {
+  if (finishBuffer) return finishBuffer;
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * FINISH_SECONDS);
+  const buffer = ctx.createBuffer(1, length, rate);
   const data = new Float32Array(length);
+  const smooth = 1 - Math.exp((-2 * Math.PI * FINISH_LOWPASS_HZ) / rate);
+  let lowpassed = 0;
   let peak = 0;
   for (let i = 0; i < length; i++) {
-    const t = i / ctx.sampleRate;
+    const t = i / rate;
     let v = 0;
-    for (const [ratio, level, decay] of DING_PARTIALS) {
-      v += level * Math.sin(2 * Math.PI * DING_HZ * ratio * t) * Math.exp(-t / decay);
+    for (const [ratio, level, decay] of FINISH_PARTIALS) {
+      v += level * Math.sin(2 * Math.PI * FINISH_HZ * ratio * t) * Math.exp(-t / decay);
     }
-    // A 3 ms strike, so the bell never starts with a click.
-    data[i] = v * Math.min(1, t / 0.003);
-    peak = Math.max(peak, Math.abs(data[i]));
+    // A 4 ms strike, so it never starts with a click, then a quick fall.
+    v *= Math.min(1, t / FINISH_ATTACK) * Math.exp(-t / FINISH_DECAY);
+    lowpassed += smooth * (v - lowpassed);
+    data[i] = lowpassed;
+    peak = Math.max(peak, Math.abs(lowpassed));
   }
-  for (let i = 0; i < length; i++) data[i] /= peak || 1;
+  // Level it, and fade the last 6 ms so the tail never cuts off.
+  const tail = Math.min(length, Math.floor(rate * 0.006));
+  for (let i = 0; i < length; i++) {
+    data[i] /= peak || 1;
+    const left = length - 1 - i;
+    if (left < tail) data[i] *= left / tail;
+  }
   buffer.copyToChannel(data, 0);
-  dingBuffer = buffer;
+  finishBuffer = buffer;
   return buffer;
 }
 
-function silenceDing() {
-  const ringing = ding;
-  ding = null;
-  dingUntil = 0;
+function silenceFinishTap() {
+  const ringing = finishTap;
+  finishTap = null;
+  finishUntil = 0;
   if (!ringing) return;
   ringing.source.onended = null;
   try {
@@ -393,45 +409,45 @@ function silenceDing() {
 }
 
 /**
- * The elevator ding for a completed flush. It rings on after the flush's own sound has
+ * The felt tap for a completed flush. It sounds on after the flush's own sound has
  * gone, so stopSound() keeps the audio session up until it has died away; an interruption
  * (immediate stop) silences it at once.
  */
-export function playDing() {
+export function playFinishTap() {
   const ctx = context;
   if (!ctx || ctx.state !== 'running') return;
-  silenceDing();
+  silenceFinishTap();
   const source = ctx.createBufferSource();
-  source.buffer = makeDing(ctx);
+  source.buffer = makeFinishTap(ctx);
   const gain = ctx.createGain();
-  gain.gain.value = DING_GAIN;
+  gain.gain.value = FINISH_GAIN;
   source.connect(gain);
   gain.connect(ctx.destination);
   const ringing = { source, gain };
   source.onended = () => {
-    if (ding !== ringing) return;
-    ding = null;
-    dingUntil = 0;
+    if (finishTap !== ringing) return;
+    finishTap = null;
+    finishUntil = 0;
     source.disconnect();
     gain.disconnect();
   };
   source.start(ctx.currentTime);
-  ding = ringing;
-  dingUntil = ctx.currentTime + DING_SECONDS;
+  finishTap = ringing;
+  finishUntil = ctx.currentTime + FINISH_SECONDS;
 }
 
 export function stopSound(immediate = false) {
   const request = ++generation;
   active = null;
   for (const voice of voices) retire(voice, immediate);
-  if (immediate) silenceDing();
+  if (immediate) silenceFinishTap();
 
   const deactivate = () => {
     void enqueue(async () => {
       if (request !== generation) return;
-      // No fading source, and no ding, should survive deactivation of the audio session.
+      // No fading source, and no finish tap, should survive deactivation of the audio session.
       for (const voice of voices) retire(voice, true);
-      silenceDing();
+      silenceFinishTap();
       try {
         // Stop the audio before letting the session go, as Apple requires. Releasing the
         // session under running audio makes the native engine pause itself while this
@@ -454,9 +470,9 @@ export function stopSound(immediate = false) {
       }
     }).catch(() => undefined);
   };
-  // Wait out any fade, and any ding still ringing, before letting the session go.
+  // Wait out any fade, and any finish tap still sounding, before letting the session go.
   const fading = voices.size > 0 ? FADE_SECONDS + 0.04 : 0;
-  const ringing = ding && context ? Math.max(0, dingUntil - context.currentTime) + 0.05 : 0;
+  const ringing = finishTap && context ? Math.max(0, finishUntil - context.currentTime) + 0.05 : 0;
   const wait = Math.max(fading, ringing);
   if (immediate || wait === 0) deactivate();
   else setTimeout(deactivate, wait * 1000);
