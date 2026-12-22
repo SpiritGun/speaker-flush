@@ -60,6 +60,7 @@ describe('worklets in a Release build', () => {
         .flat()
         .filter((name) => /^_temp\d*$/.test(name));
       expect(hoisted).toEqual([]);
-    });
+      // A cold Babel + React Compiler pass can take several seconds on its own.
+    }, 30_000);
   }
 });
