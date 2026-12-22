@@ -61,7 +61,7 @@ mock.module('react-native-audio-api', () => ({
       filters.push(filter);
       return filter;
     }
-    createBuffer() { return { copyToChannel() {} }; }
+    createBuffer(channels, length, rate) { return { length, sampleRate: rate, copyToChannel() {} }; }
     async resume() { this.state = 'running'; nativeEngine.live = true; audioLog.push('resume'); }
     async suspend() { this.state = 'suspended'; audioLog.push('suspend'); }
   },
@@ -270,7 +270,7 @@ describe('flush program', () => {
     expect(filters[0].frequency.exponentialRampToValueAtTime).not.toHaveBeenCalled();
   });
 
-  test('a completed flush rings the ding, and holds the session open while it rings', async () => {
+  test('a completed flush plays the finish tap, and holds the session open while it sounds', async () => {
     state().startEject();
     await settle();
     const before = nodes.length;
@@ -279,20 +279,22 @@ describe('flush program', () => {
     endNode().onended();
     await settle();
     expect(state().flushCount).toBe(1);
-    // One more source: the ding, started at once.
+    // One more source: the finish tap, started at once.
     expect(nodes).toHaveLength(before + 1);
-    const ding = nodes.at(-1);
-    expect(ding.start).toHaveBeenCalledWith(10);
-    // The session is not released yet: it waits for the ding to die away.
+    const tap = nodes.at(-1);
+    expect(tap.start).toHaveBeenCalledWith(10);
+    // Quick: well under half a second, not the old 2.4 s ding.
+    expect(tap.buffer.length / tap.buffer.sampleRate).toBeLessThanOrEqual(0.4);
+    // The session is not released yet: it waits for the tap to die away.
     expect(activation).not.toHaveBeenCalledWith(false);
     // Stopping at once (as an interruption does) silences it.
     state().stop(true);
     await settle();
-    expect(ding.stop).toHaveBeenCalled();
+    expect(tap.stop).toHaveBeenCalled();
     expect(activation).toHaveBeenCalledWith(false);
   });
 
-  test('an early ending rings no ding and releases the session at once', async () => {
+  test('an early ending plays no finish tap and releases the session at once', async () => {
     state().startEject();
     await settle();
     const before = nodes.length;
@@ -308,7 +310,7 @@ describe('flush program', () => {
     await settle();
     now = state().stopAt;
     endNode().onended();
-    // Let the ding ring out and the session be released, as after a real flush.
+    // Let the tap sound out and the session be released, as after a real flush.
     state().stop(true);
     await settle();
     expect(nativeEngine.live).toBe(false);
@@ -344,14 +346,25 @@ describe('flush program', () => {
 });
 
 describe('flush vibration', () => {
-  test('stays at its gentlest for the first quarter, then builds to full strength', async () => {
-    const { flushHapticAt, HAPTIC_FLOOR } = await import('../src/features/sound/lib/sweep');
-    expect(flushHapticAt(0).amplitude).toBeCloseTo(HAPTIC_FLOOR);
-    expect(flushHapticAt(15).amplitude).toBeCloseTo(HAPTIC_FLOOR);
-    expect(flushHapticAt(37.5).amplitude).toBeCloseTo(HAPTIC_FLOOR + (1 - HAPTIC_FLOOR) / 2);
-    expect(flushHapticAt(60).amplitude).toBeCloseTo(1);
-    expect(flushHapticAt(90).amplitude).toBeCloseTo(1);
-    // It gets crisper as it gets stronger.
-    expect(flushHapticAt(60).sharpness).toBeGreaterThan(flushHapticAt(10).sharpness);
+  test('never drops below 80%: thumping rounds on 80% through the sweep, then a full 100%', async () => {
+    const { flushHapticAt, HAPTIC_SWEEP_LEVEL, HAPTIC_NOISE_LEVEL } = await import('../src/features/sound/lib/sweep');
+    expect(HAPTIC_SWEEP_LEVEL).toBeCloseTo(0.8);
+    for (const t of [0, 10, 29.9]) {
+      expect(flushHapticAt(t)).toMatchObject({ amplitude: HAPTIC_SWEEP_LEVEL, rounds: true });
+    }
+    for (const t of [30, 45, 60, 90]) {
+      expect(flushHapticAt(t)).toMatchObject({ amplitude: HAPTIC_NOISE_LEVEL, rounds: false });
+    }
+    for (let t = 0; t <= 60; t += 0.5) expect(flushHapticAt(t).amplitude).toBeGreaterThanOrEqual(0.8);
+  });
+
+  test('a burst is one second of evenly spaced, full-strength rounds', async () => {
+    const { hapticBurst, HAPTIC_ROUNDS_PER_SECOND, HAPTIC_BURST_MS } = await import('../src/features/sound/lib/sweep');
+    const { discretePattern } = hapticBurst();
+    expect(discretePattern).toHaveLength(HAPTIC_ROUNDS_PER_SECOND);
+    expect(discretePattern.every((r) => r.amplitude === 1)).toBe(true);
+    expect(discretePattern.at(-1).time).toBeLessThan(HAPTIC_BURST_MS);
+    const gaps = discretePattern.slice(1).map((r, i) => r.time - discretePattern[i].time);
+    expect(new Set(gaps).size).toBe(1);
   });
 });

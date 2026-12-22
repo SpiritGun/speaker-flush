@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { maybeAskForRating } from '@/features/sound/lib/rating-prompt';
-import { playDing, playFlush, stopSound } from '@/features/sound/lib/sound-engine';
+import { playFinishTap, playFlush, stopSound } from '@/features/sound/lib/sound-engine';
 import { FLUSH_DEFAULT_SECONDS, FLUSH_MIN_SECONDS, FLUSH_TOTAL_SECONDS } from '@/features/sound/lib/sweep';
 import type { SoundState } from '@/features/sound/types/sound';
 import { zustandStorage } from '@/lib/storage';
@@ -46,8 +46,8 @@ export const useSoundStore = create<SoundState>()(
         const { stopAt } = get();
         // Unexpected early endings or interruptions aren't successful flushes.
         const completed = stopAt !== null && Date.now() >= stopAt - 150;
-        // The ding starts before the reset, so the session is held open while it rings.
-        if (completed) playDing();
+        // The finish tap starts before the reset, so the session is held open while it sounds.
+        if (completed) playFinishTap();
         reset();
         if (!completed) return;
         set((s) => ({
@@ -55,7 +55,7 @@ export const useSoundStore = create<SoundState>()(
           flushCount: s.flushCount + 1,
           lastFlushAt: Date.now(),
         }));
-        // One firm thump, landing with the ding.
+        // One firm thump, landing with the finish tap.
         Presets.System.impactHeavy();
         maybeAskForRating(get().flushCount);
       };

@@ -43,23 +43,43 @@ export function flushPhase(elapsedSeconds: number): FlushPhase {
   return { kind: 'exhaust', noise: FLUSH_NOISES[index], index };
 }
 
-/** The flush's vibration: the gentlest you can still feel for the first quarter… */
-export const HAPTIC_FLOOR = 0.12;
-export const HAPTIC_QUIET_SHARE = 0.25;
-/** …then rising steadily to full strength at the end, from a soft buzz to a hard, crisp one. */
-const HAPTIC_SHARPNESS_FROM = 0.2;
-const HAPTIC_SHARPNESS_TO = 0.8;
+/**
+ * The flush's vibration never drops below 80%. Through the tone sweep it holds a deep 80%
+ * rumble with a machine-gun rhythm of heavy thumps riding on it; for the noise it is a
+ * crisp, full-strength 100%.
+ */
+export const HAPTIC_SWEEP_LEVEL = 0.8;
+export const HAPTIC_NOISE_LEVEL = 1;
+const HAPTIC_SWEEP_SHARPNESS = 0.3;
+const HAPTIC_NOISE_SHARPNESS = 0.7;
+/** The thumps: rounds a second, how hard, and how deep (low sharpness is a thud, not a tick). */
+export const HAPTIC_ROUNDS_PER_SECOND = 10;
+const HAPTIC_ROUND_STRENGTH = 1;
+const HAPTIC_ROUND_SHARPNESS = 0.4;
+/** One burst of rounds is played at a time, each second, by the native haptic engine. */
+export const HAPTIC_BURST_MS = 1000;
 
 /**
- * Vibration strength (amplitude, 0–1) and sharpness (0–1) at `programSeconds` into the
- * program. Like everything else it follows the program's clock, so a dial-shortened run
- * starts as strong as that point of the minute.
+ * The continuous vibration (amplitude and sharpness, 0–1) at `programSeconds` into the
+ * program, and whether the thumps ride on it. Like everything else it follows the program's
+ * clock, so a dial-shortened run starts in whichever half that point of the minute is in.
  */
-export function flushHapticAt(programSeconds: number): { amplitude: number; sharpness: number } {
-  const p = Math.min(1, Math.max(0, programSeconds / FLUSH_TOTAL_SECONDS));
-  const rise = p <= HAPTIC_QUIET_SHARE ? 0 : (p - HAPTIC_QUIET_SHARE) / (1 - HAPTIC_QUIET_SHARE);
+export function flushHapticAt(programSeconds: number): { amplitude: number; sharpness: number; rounds: boolean } {
+  const sweeping = programSeconds < FLUSH_SWEEP_SECONDS;
+  return sweeping
+    ? { amplitude: HAPTIC_SWEEP_LEVEL, sharpness: HAPTIC_SWEEP_SHARPNESS, rounds: true }
+    : { amplitude: HAPTIC_NOISE_LEVEL, sharpness: HAPTIC_NOISE_SHARPNESS, rounds: false };
+}
+
+/** One second of rounds, evenly spaced, as a haptic pattern (times in milliseconds). */
+export function hapticBurst() {
+  const gap = HAPTIC_BURST_MS / HAPTIC_ROUNDS_PER_SECOND;
   return {
-    amplitude: HAPTIC_FLOOR + (1 - HAPTIC_FLOOR) * rise,
-    sharpness: HAPTIC_SHARPNESS_FROM + (HAPTIC_SHARPNESS_TO - HAPTIC_SHARPNESS_FROM) * rise,
+    discretePattern: Array.from({ length: HAPTIC_ROUNDS_PER_SECOND }, (_, i) => ({
+      time: i * gap,
+      amplitude: HAPTIC_ROUND_STRENGTH,
+      frequency: HAPTIC_ROUND_SHARPNESS,
+    })),
+    continuousPattern: { amplitude: [], frequency: [] },
   };
 }

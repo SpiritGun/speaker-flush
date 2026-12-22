@@ -104,10 +104,11 @@ export default function ExpelMoistureScreen() {
 
   // Only the frequency and one short instruction ever show inside the orb.
   const title = !cleared && sweeping ? String(hz) : undefined;
-  const caption = ejecting ? 'Tap to stop' : 'Tap to expel';
+  // Right after a flush the orb says so, rather than asking for another straight away.
+  const caption = ejecting ? 'Tap to stop' : cleared ? 'Flush completed' : 'Tap to expel';
   const spoken = ejecting
     ? `Stop. ${remaining} seconds left${sweeping ? `, ${hz} hertz` : ', noise'}`
-    : `Expel moisture. Runs ${flushSeconds} seconds`;
+    : `${cleared ? 'Flush completed. ' : ''}Expel moisture. Runs ${flushSeconds} seconds`;
 
   return (
     <View className="flex-1 bg-background">
