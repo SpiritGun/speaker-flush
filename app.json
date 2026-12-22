@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.xordia.SpeakerFlush",
-      "buildNumber": "8",
+      "buildNumber": "9",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false

@@ -294,6 +294,19 @@ describe('flush program', () => {
     expect(activation).toHaveBeenCalledWith(false);
   });
 
+  test('turning the dial after a flush ends the "Flush completed" moment at once', async () => {
+    state().startEject();
+    await settle();
+    now = state().stopAt;
+    endNode().onended();
+    await settle();
+    expect(state().clearedAt).not.toBeNull();
+    state().setFlushSeconds(20);
+    // The ring shows the run being set, not the finished, fully lit ring.
+    expect(state().clearedAt).toBeNull();
+    expect(state().flushSeconds).toBe(20);
+  });
+
   test('an early ending plays no finish tap and releases the session at once', async () => {
     state().startEject();
     await settle();
