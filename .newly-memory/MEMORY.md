@@ -1,0 +1,1 @@
+- [No build uploads](no-build-uploads.md): never publish builds to Apple from Newly; screenshot-card uploads are OK
