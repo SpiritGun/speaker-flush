@@ -89,8 +89,13 @@ export const useSoundStore = create<SoundState>()(
         clearedAt: null,
         errorMessage: null,
 
+        // Turning the dial ends the "Flush completed" moment at once, so the ring shows the
+        // run being set (not the finished, fully lit ring) from the very first tick.
         setFlushSeconds: (seconds) =>
-          set({ flushSeconds: Math.round(Math.min(FLUSH_TOTAL_SECONDS, Math.max(FLUSH_MIN_SECONDS, seconds))) }),
+          set({
+            flushSeconds: Math.round(Math.min(FLUSH_TOTAL_SECONDS, Math.max(FLUSH_MIN_SECONDS, seconds))),
+            clearedAt: null,
+          }),
 
         startEject: () => {
           // The flush program always ends at stopAt; the dial runs its last N seconds.
